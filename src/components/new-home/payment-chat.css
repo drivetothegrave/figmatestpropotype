@@ -51,10 +51,9 @@
 .payment-chat {
   position: relative;
   isolation: isolate;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  gap: var(--spacing-4x);
-  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
 }
 
 .payment-chat::before {
@@ -75,8 +74,19 @@
   right: var(--spacing-4x);
 }
 
+.payment-chat__heading .icon-button {
+  --button-bg-hovered: var(--button-bg);
+  transition: opacity 0.15s ease;
+}
+
 .payment-chat__composer {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  margin-top: auto;
+  padding-top: var(--spacing-4x);
   padding-bottom: var(--spacing-16x);
+  background: linear-gradient(to bottom, transparent, var(--page-primary) var(--spacing-4x));
 }
 
 .payment-chat__messages,
@@ -87,12 +97,8 @@
 }
 
 .payment-chat__messages {
-  min-height: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  margin-inline: calc(-1 * var(--spacing-5x));
-  padding-inline: var(--spacing-5x);
   padding-top: var(--spacing-16x);
+  padding-bottom: var(--spacing-16x);
 }
 
 .payment-chat__question {
@@ -109,6 +115,33 @@
   display: grid;
   gap: var(--spacing-4x);
   min-width: 0;
+}
+
+.payment-chat__examples {
+  justify-items: start;
+}
+
+.payment-chat__suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-4x);
+  margin-top: var(--spacing-4x);
+}
+
+.payment-chat__suggestion.button {
+  --button-color: var(--primitive-primary);
+  --button-bg-hovered: var(--bg-neutral-1);
+  --button-radius: var(--rounding-3x);
+  --button-padding-x: var(--spacing-4x);
+  height: auto;
+  max-width: 100%;
+  padding-block: var(--spacing-2x);
+  border: var(--spacing-0-5x) solid var(--translucent-primitives-neutral-3);
+}
+
+.payment-chat__suggestion .button__label {
+  font-weight: 400;
+  white-space: normal;
 }
 
 .payment-chat__card {
@@ -139,6 +172,10 @@
 
 .payment-chat__status-text {
   color: var(--primitive-brand);
+}
+
+.payment-chat__card-income {
+  color: var(--primitive-success);
 }
 
 @media (max-width: 1279px) {

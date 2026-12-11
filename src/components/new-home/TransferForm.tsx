@@ -33,7 +33,7 @@ export type Transfer = Pick<PaymentDraft, 'recipient' | 'amount' | 'purpose'> & 
 type Field = 'inn' | 'recipient' | 'account' | 'bank' | 'amount' | 'purpose' | 'email';
 type Errors = Partial<Record<Field, string>>;
 const digits = (value: string, length: number) => value.replace(/\D/g, '').slice(0, length);
-export const groupedDigits = (value: string) => value.match(/.{1,4}/g)?.join(' ') ?? '';
+export const groupedDigits = (value: string) => value.replace(/\s/g, '').match(/.{1,4}/g)?.join(' ') ?? '';
 
 export function TransferForm({ onBack, backLabel = 'Назад на главную', onSign, onSave }: {
   onBack: () => void;
@@ -86,7 +86,7 @@ export function TransferForm({ onBack, backLabel = 'Назад на главну
   return (
     <div className="transfer-page">
       <header className="transfer-page__header">
-        <IconButton ariaLabel={backLabel} variant="transparent" size="xs" onClick={onBack} icon={<img src={back} alt="" />} />
+        <IconButton ariaLabel={backLabel} variant="transparent" size="xs" className="hoverOpacity" onClick={onBack} icon={<img src={back} alt="" />} />
         <h1 className="ts-500-m">Платёж по реквизитам</h1>
       </header>
       <form className="transfer-page__form" onSubmit={submit} noValidate>

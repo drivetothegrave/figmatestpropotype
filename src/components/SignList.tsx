@@ -29,6 +29,7 @@ interface SignListProps {
   /** Вид списка общий для вкладок «Операций» */
   isCompactView: boolean;
   onViewChange: (isCompact: boolean) => void;
+  showCommentTags?: boolean;
   compactFilters?: boolean;
   today?: string;
   accountOptions?: { label: string; value: string }[];
@@ -58,6 +59,7 @@ export const SignList: React.FC<SignListProps> = ({
   onSign,
   isCompactView,
   onViewChange,
+  showCommentTags = true,
   compactFilters = false,
   today,
   accountOptions = [],
@@ -237,7 +239,7 @@ export const SignList: React.FC<SignListProps> = ({
                 {day.payments.map((payment) => {
                   const common = {
                     payment,
-                    comment: comments[payment.id],
+                    comment: showCommentTags ? comments[payment.id] : undefined,
                     isSelected: payment.id === selectedId || checked.has(payment.id),
                     hasStatus: false,
                     leading: isSelecting ? (

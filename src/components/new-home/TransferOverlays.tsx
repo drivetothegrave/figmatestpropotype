@@ -15,7 +15,7 @@ import repeatIcon from '../../assets/home/pay-repeat.svg';
 import editIcon from '../../assets/home/pay-edit.svg';
 import deleteIcon from '../../assets/home/pay-delete.svg';
 import russiaLogo from '../../assets/logos/Russia.svg';
-import { formatRub } from '../../data';
+import { formatRub, paymentsWord } from '../../data';
 import { debitAccounts, groupedDigits } from './TransferForm';
 import type { Transfer } from './TransferForm';
 
@@ -129,8 +129,16 @@ export function TransferDrawer({ record, isOpen, isPaid, onClose, onSign }: {
 
 const codeLength = 5;
 
-export function TransferCodeModal({ record, onClose, onConfirm }: {
-  record: TransferRecord;
+type TransferCodeSummary = {
+  amount: number;
+  commission?: number;
+} & (
+  | { kind: 'single'; recipient: string; inn?: string; account?: string; bank?: { bik: string; name: string } }
+  | { kind: 'batch'; count: number }
+);
+
+export function TransferCodeModal({ summary, onClose, onConfirm }: {
+  summary: TransferCodeSummary;
   onClose: () => void;
   onConfirm: () => void;
 }) {
@@ -159,15 +167,22 @@ export function TransferCodeModal({ record, onClose, onConfirm }: {
           <input ref={inputRef} autoFocus aria-labelledby="transfer-code-title" aria-describedby="transfer-code-hint" type="text" inputMode="numeric"
             autoComplete="off" value={code} onChange={(event) => changeCode(event.target.value)} />
           <span className="transfer-code__digits ts-500-3xl" aria-hidden="true">
-            {Array.from({ length: codeLength }, (_, index) => <span key={index}>{code[index] ?? '–'}</span>)}
+            {Array.from({ length: codeLength }, (_, index) => <span key={index}>{code[index] ?? '—'}</span>)}
           </span>
         </label>
         <p id="transfer-code-hint" className="transfer-code__hint">В прототипе подойдут любые пять цифр</p>
         <div className="transfer-code__summary">
-          <Cell title={formatRub(record.amount)} description="Без комиссии" />
-          <Cell title={record.recipient} description={record.inn && groupedDigits(record.inn)} />
-          {record.account && <Cell title={groupedDigits(record.account)} description={record.bank?.name}
-            rightAccessory={record.bank?.bik === '044525104' ? <img src={bankLogo} alt="" /> : undefined} />}
+          <Cell title={formatRub(summary.amount)}
+            description={summary.commission ? `Комиссия — ${formatRub(summary.commission)}` : 'Без комиссии'} />
+          {summary.kind === 'batch' ? (
+            <Cell title={paymentsWord(summary.count)} />
+          ) : (
+            <>
+              <Cell title={summary.recipient} description={summary.inn && groupedDigits(summary.inn)} />
+              {summary.account && <Cell title={groupedDigits(summary.account)} description={summary.bank?.name}
+                rightAccessory={summary.bank?.bik.replace(/\s/g, '') === '044525104' ? <img src={bankLogo} alt="" /> : undefined} />}
+            </>
+          )}
         </div>
         <p className="transfer-code__resend ts-400-s new-home__muted">Не приходит код? <button type="button" className="ts-500-s" onClick={() => {
           setCode('');

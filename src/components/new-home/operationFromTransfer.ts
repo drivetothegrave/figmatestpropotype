@@ -3,7 +3,7 @@ import type { Payment } from '../../data';
 import { homeAccounts } from './accountsData';
 import type { TransferRecord } from './TransferOverlays';
 
-export const OPERATIONS_TODAY = '2026-04-02';
+export const OPERATIONS_TODAY = '2026-12-11';
 
 export function operationFromTransfer(record: TransferRecord, status: Payment['status']): Payment {
   const account = homeAccounts.find(({ name }) => record.source?.title.startsWith(name)) ?? homeAccounts[0];

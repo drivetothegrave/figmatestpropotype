@@ -94,6 +94,8 @@
 }
 
 .transfer-page__header .icon-button {
+  --button-bg-hovered: var(--button-bg);
+  transition: opacity 0.15s ease;
   position: absolute;
   left: var(--spacing-4x);
 }
@@ -368,15 +370,16 @@
 }
 
 .transfer-notice {
+  --notice-offset: var(--spacing-10x);
   position: fixed;
   z-index: 20;
-  top: var(--spacing-24x);
-  right: var(--spacing-7-5x);
+  top: var(--notice-offset);
+  right: var(--notice-offset);
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   gap: var(--spacing-5x);
-  width: min(380px, calc(100% - var(--spacing-8x)));
+  width: min(380px, calc(100% - 2 * var(--notice-offset)));
   padding: var(--spacing-5x);
   border-radius: var(--rounding-4-5x);
   background: var(--bg-success);
@@ -430,9 +433,6 @@ button.transfer-notice__details {
     padding: var(--spacing-2x);
   }
 
-  .transfer-notice {
-    right: var(--spacing-4x);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

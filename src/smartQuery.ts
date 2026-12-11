@@ -274,10 +274,8 @@ const stem = (word: string) => (word.length >= 5 ? word.replace(/(ами|ями|
 /** Каждое слово запроса (по основе) — начало какого-то слова в контрагенте, назначении или комментарии */
 function stemMatches(payment: Payment, comment: string | undefined, text: string): boolean {
   const haystack = norm([payment.counterparty, payment.description, comment ?? ''].join(' ')).split(/[^а-яa-z0-9]+/);
-  return norm(text)
-    .split(/\s+/)
-    .filter(Boolean)
-    .every((word) => haystack.some((h) => h.startsWith(stem(word))));
+  const words = norm(text).match(/[а-яa-z0-9]+/g);
+  return !!words?.every((word) => haystack.some((h) => h.startsWith(stem(word))));
 }
 
 /** Снять фильтр — вырезать его фрагмент из запроса */

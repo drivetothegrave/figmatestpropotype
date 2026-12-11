@@ -1,23 +1,22 @@
-import { Alert, Avatar, IconButton, TabsCarousel } from '@pluginwoman/t-ds';
+import { Avatar, IconButton, TabsCarousel } from '@pluginwoman/t-ds';
 import { Plus } from '@pluginwoman/t-ds/icons/24/Stroked';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import russia from '../../assets/logos/Russia.svg';
 import more from '../../assets/home/more.svg';
 import cardPurple from '../../assets/cards/purple.svg';
 import cardTeal from '../../assets/cards/teal.svg';
-import { DEFAULT_COMMENTS, HISTORY_COMMENTS, formatRub, groupByDay, paymentsWord } from '../../data';
+import { formatRub, groupByDay } from '../../data';
 import type { Payment } from '../../data';
-import { COMMENTS_KEY, DEFAULT_HISTORY, HISTORY_KEY, SIGNED_KEY, load, save } from '../../operationStorage';
 import type { FilterState } from '../../smartQuery';
 import { CommentModal } from '../CommentModal';
 import { PaymentDrawer } from '../PaymentDrawer';
 import { PaymentHistory } from '../PaymentHistory';
-import { SignConfirmModal } from '../SignConfirmModal';
 import { SignList } from '../SignList';
-import { homeAccounts } from './accountsData';
+import type { HomeAccount } from './accountsData';
 import { OperationsFilters } from './OperationsFilters';
-import { ACCOUNT_OPTIONS, OPERATIONS_PAYMENTS } from './operationsData';
+import { ACCOUNT_OPTIONS } from './operationsData';
 import { OPERATIONS_TODAY } from './operationFromTransfer';
+import { TransferCodeModal } from './TransferOverlays';
 import './accounts-operations.css';
 
 const cards = [
@@ -25,14 +24,14 @@ const cards = [
   { label: 'Виртуальная карта', suffix: '8945', image: cardTeal },
 ];
 
-function AccountsSummary() {
+function AccountsSummary({ accounts }: { accounts: readonly HomeAccount[] }) {
   return (
     <section aria-label="Счета и карты">
       <TabsCarousel size="2xl" className="accounts-operations__tabs" hasAction actionLabel="Добавить" actionIcon={<Plus />}
         tabs={[
           { label: 'Счета', content: (
             <div className="accounts-operations__cards">
-              {homeAccounts.map(({ name, suffix, balance }) => (
+              {accounts.map(({ name, suffix, balance }) => (
                 <article key={suffix} className="accounts-operations__card">
                   <div className="accounts-operations__card-header">
                     <span aria-hidden="true"><Avatar size={24} shape="circle" imageUrl={russia} /></span>
@@ -59,17 +58,20 @@ function AccountsSummary() {
   );
 }
 
-export function AccountsOperations({ transfers, initialTab = 0, onSigned }: {
-  transfers: Payment[];
+export function AccountsOperations({ accounts, payments, initialTab = 0, initialFilters = {}, comments, history, onSaveComments, onRemoveHistoryItem, onSigned }: {
+  accounts: readonly HomeAccount[];
+  payments: Payment[];
   initialTab?: number;
+  initialFilters?: FilterState;
+  comments: Record<string, string>;
+  history: string[];
+  onSaveComments: (payments: Payment[], value: string) => void;
+  onRemoveHistoryItem: (value: string) => void;
   onSigned: (ids: string[]) => void;
 }) {
-  const [comments, setComments] = useState(() => load(COMMENTS_KEY, { ...HISTORY_COMMENTS, ...DEFAULT_COMMENTS }));
-  const [history, setHistory] = useState(() => load(HISTORY_KEY, DEFAULT_HISTORY));
-  const [signedIds, setSignedIds] = useState<string[]>(() => load(SIGNED_KEY, []));
   const [tab, setTab] = useState(initialTab);
   const [query, setQuery] = useState('');
-  const [filters, setFilters] = useState<FilterState>({});
+  const [filters, setFilters] = useState(initialFilters);
   const [signFilters, setSignFilters] = useState<FilterState>({});
   const [filterTab, setFilterTab] = useState<number>();
   const [isCompactView, setIsCompactView] = useState(false);
@@ -79,24 +81,26 @@ export function AccountsOperations({ transfers, initialTab = 0, onSigned }: {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [commentTargets, setCommentTargets] = useState<Payment[]>([]);
   const [signRequest, setSignRequest] = useState<Payment[]>([]);
-  const [success, setSuccess] = useState<{ message: string }>();
+  const [lastSignedId, setLastSignedId] = useState<string>();
   const drawerTrigger = useRef<HTMLElement | null>(null);
+  const signTrigger = useRef<HTMLElement | null>(null);
+  const returnToTopAfterSigning = useRef(false);
 
-  const { payments, days, signDays, signCount } = useMemo(() => {
-    const signed = new Set(signedIds);
-    const all = [...transfers, ...OPERATIONS_PAYMENTS].map((payment) =>
-      payment.status === 'sign' && signed.has(payment.id) ? { ...payment, status: 'progress' as const } : payment);
-    const toSign = all.filter(({ status }) => status === 'sign');
-    return { payments: all, days: groupByDay(all, OPERATIONS_TODAY), signDays: groupByDay(toSign, OPERATIONS_TODAY), signCount: toSign.length };
-  }, [transfers, signedIds]);
+  const { days, signDays, signCount } = useMemo(() => {
+    const toSign = payments.filter(({ status }) => status === 'sign');
+    return { days: groupByDay(payments, OPERATIONS_TODAY), signDays: groupByDay(toSign, OPERATIONS_TODAY), signCount: toSign.length };
+  }, [payments]);
+  const hasPaymentsToSign = signCount > 0;
+
+  useLayoutEffect(() => {
+    if (hasPaymentsToSign || !returnToTopAfterSigning.current) return;
+    returnToTopAfterSigning.current = false;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [hasPaymentsToSign]);
 
   const payment = payments.find(({ id }) => id === paymentId);
   const isCommentOpen = commentTargets.length > 0;
   const commentInitial = new Set(commentTargets.map(({ id }) => comments[id] ?? ''));
-
-  useEffect(() => save(COMMENTS_KEY, comments), [comments]);
-  useEffect(() => save(HISTORY_KEY, history), [history]);
-  useEffect(() => save(SIGNED_KEY, signedIds), [signedIds]);
 
   function openPayment(next: Payment) {
     drawerTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -105,29 +109,38 @@ export function AccountsOperations({ transfers, initialTab = 0, onSigned }: {
   }
 
   function saveComment(value: string) {
-    setComments((current) => {
-      const next = { ...current };
-      for (const { id } of commentTargets) {
-        if (value) next[id] = value;
-        else delete next[id];
-      }
-      return next;
-    });
-    if (value) setHistory((current) => [value, ...current.filter((item) => item !== value)]);
+    onSaveComments(commentTargets, value);
     setCommentTargets([]);
+  }
+
+  function requestSign(paymentsToSign: Payment[]) {
+    signTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setSignRequest(paymentsToSign);
+  }
+
+  function closeSign() {
+    setSignRequest([]);
+    signTrigger.current?.focus({ preventScroll: true });
   }
 
   function confirmSign() {
     const allowed = new Set(payments.filter(({ status }) => status === 'sign').map(({ id }) => id));
     const confirmed = signRequest.filter(({ id }) => allowed.has(id));
+    closeSign();
     if (confirmed.length === 0) return;
     const ids = confirmed.map(({ id }) => id);
-    setSignedIds((current) => [...new Set([...current, ...ids])]);
     onSigned(ids);
-    const total = formatRub(confirmed.reduce((sum, { sum: amount }) => sum + Math.abs(amount), 0));
-    setSuccess({ message: confirmed.length === 1 ? `Платёж на ${total} подписан` : `Подписано ${paymentsWord(confirmed.length)} на ${total}` });
-    setSignRequest([]);
+    setLastSignedId(ids[0]);
+    setIsDrawerOpen(false);
+    if (confirmed.length === signCount) {
+      returnToTopAfterSigning.current = true;
+      setTab(0);
+      setIsSelectingSign(false);
+    }
   }
+
+  const single = signRequest.length === 1 ? signRequest[0] : undefined;
+  const signAmount = signRequest.reduce((total, { sum }) => total + Math.abs(sum), 0);
 
   const rowProps = {
     comments,
@@ -142,9 +155,10 @@ export function AccountsOperations({ transfers, initialTab = 0, onSigned }: {
 
   return (
     <div className="accounts-operations" aria-label="Счета и операции">
-      <AccountsSummary />
+      <AccountsSummary accounts={accounts} />
       <section aria-label="Операции">
-        <TabsCarousel size="2xl" className="accounts-operations__tabs" selectedIndex={tab} onTabChange={(next) => {
+        <TabsCarousel key={hasPaymentsToSign ? 'with-signing' : 'history-only'} size="2xl" className="accounts-operations__tabs"
+          selectedIndex={hasPaymentsToSign ? tab : 0} onTabChange={(next) => {
           setTab(next);
           setIsSelecting(false);
           setIsSelectingSign(false);
@@ -154,11 +168,11 @@ export function AccountsOperations({ transfers, initialTab = 0, onSigned }: {
               filters={filters} onFiltersChange={setFilters} onOpenFilters={() => setFilterTab(0)}
               onBulkComment={setCommentTargets} isSelecting={isSelecting} onSelectingChange={setIsSelecting} />
           ) },
-          { label: 'На подпись', badge: signCount || undefined, content: (
-            <SignList {...rowProps} days={signDays} compactFilters filters={signFilters} onFiltersChange={setSignFilters}
-              accountOptions={ACCOUNT_OPTIONS} onOpenFilters={() => setFilterTab(1)} onSign={setSignRequest}
-              successMessage={success?.message} isSelecting={isSelectingSign} onSelectingChange={setIsSelectingSign} />
-          ) },
+          ...(hasPaymentsToSign ? [{ label: 'На подпись', badge: signCount, content: (
+            <SignList {...rowProps} days={signDays} compactFilters showCommentTags={false} filters={signFilters} onFiltersChange={setSignFilters}
+              accountOptions={ACCOUNT_OPTIONS} onOpenFilters={() => setFilterTab(1)} onSign={requestSign}
+              successMessage={lastSignedId} isSelecting={isSelectingSign} onSelectingChange={setIsSelectingSign} />
+          ) }] : []),
         ]} />
       </section>
 
@@ -168,18 +182,22 @@ export function AccountsOperations({ transfers, initialTab = 0, onSigned }: {
         onApply={(next) => { (filterTab ? setSignFilters : setFilters)(next); setFilterTab(undefined); }} />}
 
       <PaymentDrawer payment={payment} comment={payment ? comments[payment.id] : undefined} isOpen={isDrawerOpen}
+        account={accounts.find(({ suffix }) => suffix === payment?.sourceAccount)}
         onClose={() => {
           if (isCommentOpen || signRequest.length) return;
           setIsDrawerOpen(false);
           drawerTrigger.current?.focus({ preventScroll: true });
-        }} onCommentClick={() => payment && setCommentTargets([payment])} onSign={(next) => setSignRequest([next])} />
+        }} onCommentClick={() => payment && setCommentTargets([payment])} onSign={(next) => requestSign([next])} />
       <CommentModal isOpen={isCommentOpen} initialValue={commentInitial.size === 1 ? [...commentInitial][0] : ''}
         title={commentTargets.length > 1 ? `Комментарий к ${commentTargets.length} платежам` : undefined}
-        history={history} onRemoveFromHistory={(item) => setHistory((current) => current.filter((value) => value !== item))}
+        history={history} onRemoveFromHistory={onRemoveHistoryItem}
         onClose={() => setCommentTargets([])} onSave={saveComment} />
-      <SignConfirmModal isOpen={signRequest.length > 0} payments={signRequest} comments={comments}
-        onClose={() => setSignRequest([])} onConfirm={confirmSign} />
-      {success && <Alert key={signedIds.length} type="success" onHide={() => setSuccess(undefined)}>{success.message}</Alert>}
+      {signRequest.length > 0 && <TransferCodeModal
+        summary={single
+          ? { kind: 'single', amount: signAmount, recipient: single.recipient, inn: single.inn, account: single.account,
+            bank: { bik: single.bik, name: single.bank } }
+          : { kind: 'batch', amount: signAmount, count: signRequest.length }}
+        onClose={closeSign} onConfirm={confirmSign} />}
     </div>
   );
 }

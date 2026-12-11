@@ -13,7 +13,7 @@ import {
 } from '@pluginwoman/t-ds/icons';
 import { FilePdf } from '@pluginwoman/t-ds/icons/20/Graphic';
 import { InformationCircle } from '@pluginwoman/t-ds/icons/20/Filled';
-import { Payment, STATUS_LABEL, formatPaymentAmount } from '../data';
+import { Payment, STATUS_LABEL, formatPaymentAmount, formatRub } from '../data';
 import russiaLogo from '../assets/logos/Russia.svg';
 
 interface DrawerAction {
@@ -25,11 +25,12 @@ interface DrawerAction {
 
 interface PaymentDrawerProps {
   payment?: Payment;
+  account?: { name: string; suffix: string; balance: number };
   comment?: string;
   isOpen: boolean;
   onClose: () => void;
   onCommentClick: () => void;
-  onSign: (payment: Payment) => void;
+  onSign?: (payment: Payment) => void;
 }
 
 const Detail: React.FC<{ label: string; value: string }> = ({ label, value }) => (
@@ -45,6 +46,7 @@ const Detail: React.FC<{ label: string; value: string }> = ({ label, value }) =>
 
 export const PaymentDrawer: React.FC<PaymentDrawerProps> = ({
   payment,
+  account,
   comment,
   isOpen,
   onClose,
@@ -52,11 +54,12 @@ export const PaymentDrawer: React.FC<PaymentDrawerProps> = ({
   onSign,
 }) => {
   const isSign = payment?.status === 'sign';
+  const isIncoming = !!payment && payment.sum > 0;
 
   // Для платежа на подпись — свой набор кнопок (экран «Детали платежа на подпись»)
   const actions: DrawerAction[] = isSign
     ? [
-        { label: 'Подписать', icon: <Pen />, isPrimary: true, onClick: () => payment && onSign(payment) },
+        { label: 'Подписать', icon: <Pen />, isPrimary: true, onClick: () => payment && onSign?.(payment) },
         { label: 'Запланировать', icon: <CalendarAcsArrowRotationRight /> },
         { label: 'Повторить', icon: <ArrowReturnRight /> },
         { label: 'Редактировать', icon: <Pencil /> },
@@ -144,14 +147,14 @@ export const PaymentDrawer: React.FC<PaymentDrawerProps> = ({
 
           <div className="payment-drawer__details">
             <Detail label="Назначение платежа" value={payment.description} />
-            <Detail label="Получатель" value={payment.recipient} />
+            <Detail label={isIncoming ? 'Отправитель' : 'Получатель'} value={isIncoming ? payment.counterparty : payment.recipient} />
             <div className="payment-drawer__grid">
-              <Detail label="ИНН" value={payment.inn} />
-              <Detail label="КПП" value={payment.kpp} />
-              <Detail label="Номер счёта" value={payment.account} />
-              <Detail label="БИК" value={payment.bik} />
-              <Detail label="Наименование банка" value={payment.bank} />
-              <Detail label="Корсчёт" value={payment.corrAccount} />
+              {payment.inn && <Detail label="ИНН" value={payment.inn} />}
+              {payment.kpp && <Detail label="КПП" value={payment.kpp} />}
+              {payment.account && <Detail label="Номер счёта" value={payment.account} />}
+              {payment.bik && <Detail label="БИК" value={payment.bik} />}
+              {payment.bank && <Detail label="Наименование банка" value={payment.bank} />}
+              {payment.corrAccount && <Detail label="Корсчёт" value={payment.corrAccount} />}
             </div>
             {payment.createdAt && <Detail label="Создано" value={payment.createdAt} />}
             {payment.createdBy && <Detail label="Кто создал" value={payment.createdBy} />}
@@ -178,10 +181,10 @@ export const PaymentDrawer: React.FC<PaymentDrawerProps> = ({
           </div>
 
           <div className="payment-drawer__navigator">
-            <h3 className="ts-600-xl">Со счёта</h3>
+            <h3 className="ts-600-xl">{isIncoming ? 'На счёт' : 'Со счёта'}</h3>
             <Cell
-              title="50 275,37 ₽"
-              description="Мой расчётный, **2324"
+              title={account ? formatRub(account.balance) : '50 275,37 ₽'}
+              description={account ? `${account.name}, **${account.suffix}` : 'Мой расчётный, **2324'}
               verticalPadding="2x"
               leftAccessory={<Avatar size={32} shape="circle" imageUrl={russiaLogo} label="Расчётный счёт" />}
             />

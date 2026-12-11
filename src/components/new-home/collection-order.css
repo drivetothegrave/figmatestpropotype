@@ -1,0 +1,61 @@
+.collection-order__pay {
+  display: grid;
+  justify-items: center;
+  justify-self: center;
+  gap: var(--spacing-4x);
+  padding: var(--spacing-4x) var(--spacing-5x);
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.collection-order__pay-icon {
+  position: relative;
+  width: calc(var(--spacing-14x) - var(--spacing-0-5x));
+  height: calc(var(--spacing-14x) - var(--spacing-0-5x));
+}
+
+.collection-order__pay-icon img {
+  position: absolute;
+  top: calc(-1 * var(--spacing-2-5x));
+  left: calc(-1 * var(--spacing-3-5x) - var(--spacing-0-5x) / 2);
+  pointer-events: none;
+}
+
+.collection-order__details,
+.collection-order__history-list {
+  display: grid;
+  gap: var(--spacing-4x);
+}
+
+.collection-order__details {
+  padding-top: var(--spacing-4x);
+}
+
+.collection-order__details-card {
+  display: grid;
+  gap: var(--spacing-4x);
+  padding: var(--spacing-5x);
+  border-radius: var(--rounding-2-5x);
+  background: var(--container-default);
+  box-shadow: var(--Card);
+}
+
+.collection-order__details-card .ds-cell__right-accessory {
+  color: var(--primitive-primary);
+}
+
+.new-home .collection-order__history.button {
+  --button-width: 100%;
+  --button-radius: var(--rounding-2-5x);
+  border-radius: var(--rounding-2-5x);
+}
+
+.collection-order__document {
+  display: grid;
+  place-items: center;
+  width: var(--spacing-10x);
+  height: var(--spacing-10x);
+  border-radius: var(--rounding-2-5x);
+  background: var(--bg-neutral-2);
+}

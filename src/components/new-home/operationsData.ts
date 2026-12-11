@@ -10,7 +10,7 @@ import documentPaid from '../../assets/operations/document-paid.svg';
 import document from '../../assets/operations/document.svg';
 import documentExpired from '../../assets/operations/document-expired.svg';
 import { homeAccounts } from './accountsData';
-import { OPERATIONS_TODAY } from './operationFromTransfer';
+import { riskPaymentIds } from './riskRequest';
 
 export const ACCOUNT_OPTIONS = homeAccounts.map(({ name, suffix }) => ({ label: `${name}, **${suffix}`, value: suffix }));
 
@@ -18,8 +18,27 @@ const demoSource = (id: string) => id.split('').reduce((sum, character) => sum +
   ? ACCOUNT_OPTIONS[0].value : ACCOUNT_OPTIONS[1].value;
 
 const leadingDays: { date: string; rows: [string, Partial<Payment>][] }[] = [
-  { date: OPERATIONS_TODAY, rows: [['p1', { bankLogo: russiaBank }], ['p2', { bankLogo: raiffeisen }]] },
-  { date: '2026-04-01', rows: [['p3', { bankLogo: sber }], ['p4', { bankLogo: alfa }]] },
+  { date: '2026-12-10', rows: [
+    ['incoming-romashka', { sum: 50_000, status: 'credited', counterparty: 'Ромашка, ООО',
+      description: 'Оплата услуг контрагенту по договору подряда № 206 от 12.03.2019, в т. ч. НДС 18%',
+      meta: '№6884, 13:40', operationName: 'Входящий платёж №6884', bank: 'АО «АЛЬФА-БАНК»',
+      bankLogo: alfa, sourceAccount: homeAccounts[0].suffix }],
+    [riskPaymentIds[0], { sum: -180_000, counterparty: 'Северная печать, ООО',
+      description: 'Оплата тиража упаковки по счёту № 51', meta: '№6921, 12:15',
+      operationName: 'Платёж по реквизитам №6921', bankLogo: sber }],
+  ] },
+  { date: '2026-12-09', rows: [
+    [riskPaymentIds[1], { sum: -100_000, counterparty: 'Линия Логистики, ООО',
+      description: 'Аванс за доставку по договору № 18', meta: '№6918, 15:20',
+      operationName: 'Платёж по реквизитам №6918', bankLogo: vtb }],
+  ] },
+  { date: '2026-04-02', rows: [['p1', { bankLogo: russiaBank }], ['p2', { bankLogo: raiffeisen }]] },
+  { date: '2026-04-01', rows: [
+    ['p3', { bankLogo: sber }],
+    ['p4', { bankLogo: alfa }],
+    ['layout-processing', { sum: -628_000, status: 'progress', counterparty: 'Вектор, ООО',
+      description: 'Оплата поставки оборудования', meta: '№6882, 12:30', bankLogo: sber }],
+  ] },
   { date: '2026-03-22', rows: [
     ['p5', { bankLogo: vtb }],
     ['i2', { sum: 150_000, description: 'Оплата услуг контрагенту по договору подряда №19 от 12.03.2019, в т. ч. НДС 10%', meta: '№6884, 13:40', bankLogo: russiaBank }],
@@ -48,7 +67,8 @@ export const OPERATIONS_PAYMENTS: Payment[] = [
     return withDate({
       inn: '', kpp: '', account: '', bik: '', bank: '', corrAccount: '',
       sum: 0, status: 'done', description: '', meta: '№6884, 13:40', avatarLabel: counterparty.slice(0, 1),
-      ...original, ...overrides, id, counterparty, recipient, operationName, sourceAccount: demoSource(id),
+      ...original, sourceAccount: demoSource(id), ...overrides, id, counterparty, recipient,
+      operationName: overrides.operationName ?? operationName,
     }, date);
   })),
   ...BASE_PAYMENTS.filter(({ id, status }) => !used.has(id) && status !== 'sign').map((payment) => {
