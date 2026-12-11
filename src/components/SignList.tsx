@@ -1,5 +1,5 @@
 import React from 'react';
-import { Checkbox, Chip, Footer, IconButton } from '@pluginwoman/t-ds';
+import { Cell, Checkbox, Chip, Footer, IconButton } from '@pluginwoman/t-ds';
 import { BubbleListShort, Pen } from '@pluginwoman/t-ds/icons';
 import { Filters } from '@pluginwoman/t-ds/icons/20/Stroked';
 import { Payment, PaymentDay, formatRub, paymentsWord } from '../data';
@@ -10,6 +10,7 @@ import { PaymentTableRow } from './PaymentTableRow';
 import { ViewToggle } from './ViewToggle';
 import { ChipChevron } from './ChipChevron';
 import { DayTotals } from './PaymentHistory';
+import { FilterState, filterMatches, parseQuery, periodOptions, removeToken, toFilterState } from '../smartQuery';
 
 // На подпись нужны только период и счёт
 const FILTERS = ['За всё время', 'Счёт'];
@@ -28,6 +29,15 @@ interface SignListProps {
   /** Вид списка общий для вкладок «Операций» */
   isCompactView: boolean;
   onViewChange: (isCompact: boolean) => void;
+  compactFilters?: boolean;
+  today?: string;
+  accountOptions?: { label: string; value: string }[];
+  filters?: FilterState;
+  onFiltersChange?: (filters: FilterState) => void;
+  onOpenFilters?: () => void;
+  showTotals?: boolean;
+  isSelecting?: boolean;
+  onSelectingChange?: (value: boolean) => void;
 }
 
 const sumOf = (payments: Payment[]) => payments.reduce((acc, p) => acc + Math.abs(p.sum), 0);
@@ -48,13 +58,30 @@ export const SignList: React.FC<SignListProps> = ({
   onSign,
   isCompactView,
   onViewChange,
+  compactFilters = false,
+  today,
+  accountOptions = [],
+  filters = {},
+  onFiltersChange,
+  onOpenFilters,
+  showTotals = true,
+  isSelecting: controlledSelecting,
+  onSelectingChange,
 }) => {
   const [query, setQuery] = React.useState('');
-  const [isSelecting, setIsSelecting] = React.useState(false);
+  const [ownSelecting, setOwnSelecting] = React.useState(false);
+  const isSelecting = controlledSelecting ?? ownSelecting;
+  const setIsSelecting = onSelectingChange ?? setOwnSelecting;
   const [checked, setChecked] = React.useState<Set<string>>(new Set());
+  React.useEffect(() => {
+    if (!isSelecting) setChecked(new Set());
+  }, [isSelecting]);
 
   const allPayments = days.flatMap((day) => day.payments);
-  const visibleDays = filterDays(days, (payment) => paymentMatches(payment, comments[payment.id], query));
+  const parsed = compactFilters ? parseQuery(query, allPayments.map((p) => p.counterparty), today) : undefined;
+  const visibleDays = filterDays<PaymentDay, Payment>(days, (payment) => parsed
+    ? filterMatches(payment, comments[payment.id], { ...filters, ...toFilterState(parsed) }, parsed.text)
+    : paymentMatches(payment, comments[payment.id], query));
   const visible = visibleDays.flatMap((day) => day.payments);
 
   // Подписанные платежи исчезают из списка — убираем их и из выбора
@@ -77,7 +104,7 @@ export const SignList: React.FC<SignListProps> = ({
 
   const selected = visible.filter((p) => checked.has(p.id));
   const toSign = isSelecting ? selected : visible;
-  const isFiltered = query.trim() !== '';
+  const isFiltered = query.trim() !== '' || !!filters.period || !!filters.account;
 
   const toggle = (id: string, value: boolean) =>
     setChecked((prev) => {
@@ -88,6 +115,17 @@ export const SignList: React.FC<SignListProps> = ({
     });
 
   const allVisibleChecked = visible.length > 0 && visible.every((p) => checked.has(p.id));
+  const search = (
+    <SearchWithSuggest value={query} onChange={setQuery}
+      suggestions={allPayments.map((p) => comments[p.id]).filter((c): c is string => Boolean(c))}
+      placeholder="Контрагент, сумма, комментарий" />
+  );
+
+  const setPeriod = (period?: FilterState['period']) => {
+    onFiltersChange?.({ ...filters, period });
+    const token = parsed?.tokens.find(({ kind }) => kind === 'period');
+    if (token) setQuery(removeToken(query, token));
+  };
 
   const quickActions = (payment: Payment): QuickAction[] => [
     { tooltip: 'Подписать', label: 'Подписать платёж', icon: <Pen />, onClick: () => onSign([payment]) },
@@ -110,20 +148,31 @@ export const SignList: React.FC<SignListProps> = ({
   return (
     <div className="history-card sign-list">
       <div className="history-card__filters">
-        <IconButton icon={<Filters />} ariaLabel="Фильтры" variant="secondary" size="xs" className="filters-button" />
-        <SearchWithSuggest
-          value={query}
-          onChange={setQuery}
-          suggestions={allPayments.map((p) => comments[p.id]).filter((c): c is string => Boolean(c))}
-          placeholder="Контрагент, сумма, комментарий"
-        />
-        {FILTERS.map((label) => (
+        <IconButton icon={<Filters />} ariaLabel="Фильтры" variant="secondary" size="xs" className="filters-button" onClick={onOpenFilters} />
+        {!compactFilters && search}
+        {compactFilters ? (
+          <>
+            <Chip variant="dropdown" className="chip-chevron" isSelected={!!filters.period} value={filters.period?.label ?? 'За всё время'}
+              popupContent={[{ label: 'За всё время' }, ...periodOptions(today)].map((period) => (
+                <Cell key={period.label} title={period.label} verticalPadding="2x" onClick={() => setPeriod('from' in period ? period : undefined)} />
+              ))}>
+              {filters.period?.label ?? 'За всё время'}<ChipChevron />
+            </Chip>
+            <Chip variant="dropdown" className="chip-chevron" isSelected={!!filters.account} value={filters.account?.label ?? 'Все счета'}
+              popupContent={[{ label: 'Все счета', value: '' }, ...accountOptions].map((account) => (
+                <Cell key={account.label} title={account.label} verticalPadding="2x" onClick={() => onFiltersChange?.({ ...filters, account: account.value ? account : undefined })} />
+              ))}>
+              {filters.account?.label ?? 'Счёт'}<ChipChevron />
+            </Chip>
+            {search}
+          </>
+        ) : FILTERS.map((label) => (
           <Chip key={label} variant="dropdown" className="chip-chevron">
             {label}
             <ChipChevron />
           </Chip>
         ))}
-        <Chip
+        {!compactFilters && <><Chip
           variant="chip"
           isSelected={isSelecting}
           isDisabled={visible.length === 0}
@@ -138,7 +187,7 @@ export const SignList: React.FC<SignListProps> = ({
         >
           {isSelecting ? 'Отменить' : 'Выбрать'}
         </Chip>
-        <ViewToggle isCompact={isCompactView} onChange={onViewChange} />
+        <ViewToggle isCompact={isCompactView} onChange={onViewChange} /></>}
       </div>
 
       {allPayments.length === 0 ? (
@@ -161,8 +210,8 @@ export const SignList: React.FC<SignListProps> = ({
 
           {isFiltered && visible.length > 0 && (
             <p className="ts-400-s sign-list__hint">
-              Показаны платежи по запросу «{query.trim()}» — подпишутся только они.{' '}
-              <button type="button" className="sign-list__link ts-500-s hoverOpacity" onClick={() => setQuery('')}>
+              {query.trim() ? `Показаны платежи по запросу «${query.trim()}»` : 'Показаны платежи по выбранным фильтрам'} — подпишутся только они.{' '}
+              <button type="button" className="sign-list__link ts-500-s hoverOpacity" onClick={() => { setQuery(''); onFiltersChange?.({}); }}>
                 Показать все {paymentsWord(allPayments.length)}
               </button>
             </p>
@@ -183,7 +232,7 @@ export const SignList: React.FC<SignListProps> = ({
                     />
                   )}
                   <h3 className="ts-600-xl history-day__title">{day.title}</h3>
-                  <DayTotals payments={day.payments} />
+                  {showTotals && <DayTotals payments={day.payments} />}
                 </div>
                 {day.payments.map((payment) => {
                   const common = {
@@ -201,6 +250,7 @@ export const SignList: React.FC<SignListProps> = ({
                     quickActions: quickActions(payment),
                     onSelect: () => (isSelecting ? toggle(payment.id, !checked.has(payment.id)) : onSelect(payment)),
                     onTagClick: setQuery,
+                    showBankBadge: compactFilters,
                   };
                   return isCompactView ? (
                     <PaymentTableRow key={payment.id} {...common} />

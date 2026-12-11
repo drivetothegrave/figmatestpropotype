@@ -1,0 +1,22 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Content">
+<mask id="mask0_0_244" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32">
+<path id="Mask" d="M16 0C26.9091 0 32 5.09091 32 16C32 26.9091 26.9091 32 16 32C5.09091 32 0 26.9091 0 16C0 5.09091 5.09091 0 16 0Z" fill="white"/>
+</mask>
+<g mask="url(#mask0_0_244)">
+<g id="SarovBiznesBank">
+<rect width="32" height="32" fill="#00529C"/>
+<g id="Logo">
+<path d="M5.03483 14.1019H28V12.6667H9.25225C7.50739 12.6667 5.76706 13.5152 5.03483 14.1019Z" fill="white"/>
+<path d="M27.9988 14.3403H4.87078C4.68248 14.4924 4 15.0519 4 15.748H27.9988V14.3403Z" fill="white"/>
+<path d="M13.253 17.4485H4.87078C4.68248 17.298 4 16.7467 4 16.0597H13.253V17.4485Z" fill="white"/>
+<path d="M14.6241 17.4485H20.604C20.604 16.6402 19.1474 16.0597 17.403 16.0597H14.6241V17.4485Z" fill="white"/>
+<path d="M27.7024 17.4485H21.7236V16.0597H24.5C26.2461 16.0597 27.7024 16.6402 27.7024 17.4485Z" fill="white"/>
+<path d="M27.7024 17.7059H21.7236V19.1749H24.5C26.2461 19.1749 27.7024 18.5606 27.7024 17.7059Z" fill="white"/>
+<path d="M20.604 17.7059H14.6241V19.1749H17.403C19.1474 19.1749 20.604 18.5606 20.604 17.7059Z" fill="white"/>
+<path d="M5.03483 17.7059H13.253V19.1749H9.25225C7.50739 19.1749 5.76706 18.3066 5.03483 17.7059Z" fill="white"/>
+</g>
+</g>
+</g>
+</g>
+</svg>

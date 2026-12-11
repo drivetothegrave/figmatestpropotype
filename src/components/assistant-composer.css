@@ -1,0 +1,87 @@
+.assistant-composer {
+  position: relative;
+  isolation: isolate;
+  border-radius: var(--rounding-6x);
+  box-shadow: var(--Card);
+}
+
+.assistant-composer::before {
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * var(--spacing-2-5x));
+  border-radius: inherit;
+  background: linear-gradient(100deg,
+    color-mix(in srgb, var(--marketing-purple-1-fixed) 85%, var(--primitive-default)),
+    color-mix(in srgb, var(--marketing-purple-1-fixed) 50%, var(--primitive-default)),
+    color-mix(in srgb, var(--bg-warning-1) 60%, var(--primitive-default)));
+  filter: blur(var(--spacing-6x));
+  content: '';
+  pointer-events: none;
+}
+
+.assistant-composer::after {
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(to right, var(--state-bg-brand-active),
+    color-mix(in srgb, var(--bg-warning-4) 65%, var(--bg-error-5)));
+  mask: linear-gradient(var(--primitive-default) 0 0) content-box, linear-gradient(var(--primitive-default) 0 0);
+  mask-composite: exclude;
+  content: '';
+  pointer-events: none;
+}
+
+.assistant-composer:focus-within::after {
+  padding: var(--spacing-0-5x);
+}
+
+.assistant-composer .text-area {
+  --text-area-gap-bottom: 0;
+  --text-area-focus-ring: none;
+  --text-area-surface: var(--container-default);
+  min-height: var(--spacing-20x);
+  padding-bottom: calc(var(--spacing-12x) - var(--text-area-padding-y));
+  border-radius: inherit;
+  cursor: text;
+}
+
+.assistant-composer .text-area__header {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.assistant-composer .text-area__field {
+  max-height: var(--spacing-40x);
+  overflow-y: auto;
+}
+
+.assistant-composer .icon-button {
+  position: absolute;
+  inset: auto var(--spacing-2-5x) var(--spacing-2-5x) auto;
+  padding: 0;
+  --icon-button-radius: var(--rounding-12x);
+  --button-bg-hovered: transparent;
+}
+
+.assistant-composer__send .ds-icon {
+  --icon-size: var(--icon-size-l);
+}
+
+.assistant-composer .assistant-composer__send:hover {
+  --button-color: var(--state-bg-brand-active);
+}
+
+.assistant-composer .assistant-composer__mic {
+  --button-color: var(--primitive-neutral-4);
+  inset: auto var(--spacing-2x) var(--spacing-2x) auto;
+}
+
+.assistant-composer__mic:hover .ds-icon {
+  opacity: 0.5;
+}

@@ -26,6 +26,7 @@ import { DEFAULT_HOME_WIDGETS, HomeWidgetId } from './components/v2/homeWidgets'
 import { InsightNoticeBanner, RecommendationBanner, TaskChips } from './components/InsightBanners';
 import { DEFAULT_INSIGHTS, InsightSettings, riskOf } from './insights';
 import { FilterState, parseQuery, toFilterState } from './smartQuery';
+import { COMMENTS_KEY, DEFAULT_HISTORY, HISTORY_KEY, SIGNED_KEY, load, save } from './operationStorage';
 import {
   DEFAULT_COMMENTS,
   BASE_PAYMENTS,
@@ -37,9 +38,6 @@ import {
   paymentsWord,
 } from './data';
 
-const COMMENTS_KEY = 'payment-comments';
-const HISTORY_KEY = 'comment-history';
-const SIGNED_KEY = 'signed-payments';
 const EXTRA_KEY = 'extra-payments';
 const INSIGHTS_KEY = 'insight-settings';
 const HOME_WIDGETS_KEY = 'home-widgets';
@@ -51,26 +49,6 @@ const PAGE_LABELS: Partial<Record<AppPage, string>> = { payment: 'Платёж �
 const TASKS_KEY = 'tasks-state';
 // v2: состояние концепта по типам бизнеса
 const FUTURE_KEY = 'future-state-v2';
-// Примеры из макета — чтобы подсказки были видны с первого открытия
-const DEFAULT_HISTORY = ['Аренда офиса', 'Аренда склада', 'Покупка оборудования'];
-
-function load<T>(key: string, fallback: T): T {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw === null ? fallback : JSON.parse(raw);
-  } catch {
-    return fallback;
-  }
-}
-
-function save(key: string, value: unknown) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // прототип работает и без localStorage
-  }
-}
-
 export const App: React.FC = () => {
   const [comments, setComments] = React.useState<Record<string, string>>(() => load(COMMENTS_KEY, { ...HISTORY_COMMENTS, ...DEFAULT_COMMENTS }));
   const [history, setHistory] = React.useState<string[]>(() => load(HISTORY_KEY, DEFAULT_HISTORY));

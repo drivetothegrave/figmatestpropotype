@@ -79,7 +79,12 @@ interface PaymentHistoryProps {
    * «combined» — полный таймлайн на главной (макет «Совмещённый таймлайн»):
    * направление и период переезжают в чип «Фильтры», дни подгружаются кнопкой «Показать ещё».
    */
-  layout?: 'default' | 'combined';
+  layout?: 'default' | 'combined' | 'accounts';
+  today?: string;
+  onOpenFilters?: () => void;
+  showTotals?: boolean;
+  isSelecting?: boolean;
+  onSelectingChange?: (value: boolean) => void;
   /** Над списком: инсайд-нотификация, рекомендация */
   beforeList?: React.ReactNode;
   /** Чипы-задачи (на подпись, ВЭД) — рядом с «Выбрать» */
@@ -118,20 +123,31 @@ export const PaymentHistory: React.FC<PaymentHistoryProps> = ({
   layout = 'default',
   beforeList,
   extraChips,
+  today,
+  onOpenFilters,
+  showTotals = true,
+  isSelecting: controlledSelecting,
+  onSelectingChange,
 }) => {
   const isCombined = layout === 'combined';
-  const [isSelecting, setIsSelecting] = React.useState(false);
+  const isAccounts = layout === 'accounts';
+  const [ownSelecting, setOwnSelecting] = React.useState(false);
+  const isSelecting = controlledSelecting ?? ownSelecting;
+  const setIsSelecting = onSelectingChange ?? setOwnSelecting;
   const [checked, setChecked] = React.useState<Set<string>>(new Set());
+  React.useEffect(() => {
+    if (!isSelecting) setChecked(new Set());
+  }, [isSelecting]);
 
   // Подсказки в поиске — только из комментариев, которые есть у операций
   const commentTexts = Object.values(comments);
   // Запрос разбирается на фильтры: «входящие за май от 50 тыс» и т. п.
   const counterparties = days.flatMap((day) => day.payments.map((p) => p.counterparty));
   // Набранное в поле сразу отражается в чипах; по Enter распознанное «переезжает» в чипы
-  const parsed = parseQuery(query, counterparties);
-  const effective = mergeFilters(filters, toFilterState(parsed));
+  const parsed = parseQuery(query, counterparties, today);
+  const effective = isAccounts ? filters : mergeFilters(filters, toFilterState(parsed));
   const visibleDays = filterDays<PaymentDay, Payment>(days, (payment) =>
-    filterMatches(payment, comments[payment.id], effective, parsed.text),
+    filterMatches(payment, comments[payment.id], effective, isAccounts ? query : parsed.text),
   );
 
   // Полный таймлайн на главной показывает дни порциями; новый запрос — снова с первой порции
@@ -148,8 +164,9 @@ export const PaymentHistory: React.FC<PaymentHistoryProps> = ({
   const [draft, setDraft] = React.useState(query);
   React.useEffect(() => setDraft(query), [query]);
   const applyDraft = (text: string) => {
-    const next = parseQuery(text.trim(), counterparties);
-    onFiltersChange(mergeFilters(filters, toFilterState(next)));
+    const next = parseQuery(text.trim(), counterparties, today);
+    const typed = toFilterState(next);
+    onFiltersChange(mergeFilters(typed.currency ? { ...filters, rublesOnly: undefined } : filters, typed));
     onQueryChange(next.text);
     setDraft(next.text);
   };
@@ -166,12 +183,12 @@ export const PaymentHistory: React.FC<PaymentHistoryProps> = ({
 
   const setDirection = (direction?: 'in' | 'out') => {
     onFiltersChange({ ...filters, direction });
-    onQueryChange(stripTyped(['direction']));
+    if (!isAccounts) onQueryChange(stripTyped(['direction']));
   };
 
   const setPeriod = (period?: FilterState['period']) => {
     onFiltersChange({ ...filters, period });
-    onQueryChange(stripTyped(['period']));
+    if (!isAccounts) onQueryChange(stripTyped(['period']));
   };
 
   const clearExtra = () => {
@@ -205,7 +222,6 @@ export const PaymentHistory: React.FC<PaymentHistoryProps> = ({
       chip
     );
   const directionLabel = DIRECTIONS.find((d) => d.value === effective.direction)?.label ?? 'Все операции';
-  const foundCount = visibleDays.reduce((acc, day) => acc + day.payments.length, 0);
   const visible = visibleDays.flatMap((day) => day.payments);
   const selected = visible.filter((p) => checked.has(p.id));
 
@@ -233,7 +249,10 @@ export const PaymentHistory: React.FC<PaymentHistoryProps> = ({
   return (
     <div className={['history-card', isSelecting && selected.length > 0 ? 'history-card--with-bar' : ''].join(' ')}>
       <div className="history-card__filters">
-        {isCombined ? (
+        {isAccounts ? (
+          <IconButton icon={<Filters />} ariaLabel={extra.length ? `Фильтры · ${extra.length}` : 'Фильтры'}
+            variant={extra.length ? 'primary' : 'secondary'} size="xs" className="filters-button" onClick={onOpenFilters} />
+        ) : isCombined ? (
           // «Фильтры» откроют отдельный дровер (будет в макете); активные — счётчик и крестик сброса
           <span title={activeFilters.join(' · ') || undefined}>
             {activeFilters.length > 0 ? (
@@ -281,7 +300,7 @@ export const PaymentHistory: React.FC<PaymentHistoryProps> = ({
             onOpenPayment={onSelect}
             onShowAll={applyDraft}
           />
-        ) : (
+        ) : !isAccounts && (
           <SearchWithSuggest
             value={query}
             onChange={onQueryChange}
@@ -315,7 +334,7 @@ export const PaymentHistory: React.FC<PaymentHistoryProps> = ({
               className="chip-chevron"
               isSelected={Boolean(effective.period)}
               value={effective.period?.label ?? 'За всё время'}
-              popupContent={[{ label: 'За всё время' }, ...periodOptions()].map((p) => (
+                popupContent={[{ label: 'За всё время' }, ...periodOptions(today)].map((p) => (
                 <Cell
                   key={p.label}
                   title={p.label}
@@ -333,17 +352,18 @@ export const PaymentHistory: React.FC<PaymentHistoryProps> = ({
             )}
           </>
         )}
+        {isAccounts && (
+          <CompactSearch payments={days.flatMap((day) => day.payments)} comments={comments} query={draft}
+            onQueryChange={changeDraft} onOpenPayment={onSelect} onShowAll={applyDraft} filters={filters} today={today} />
+        )}
         {extraChips}
-        {/* Режим выделения — чип в панели фильтров, без отдельной строки */}
-        <Chip
-          variant="chip"
-          isSelected={isSelecting}
-          isDisabled={visible.length === 0}
-          onClick={() => (isSelecting ? stopSelecting() : setIsSelecting(true))}
-        >
-          {isSelecting ? 'Отменить' : 'Выбрать'}
-        </Chip>
-        <ViewToggle isCompact={isCompactView} onChange={onViewChange} />
+        {!isAccounts && <>
+          <Chip variant="chip" isSelected={isSelecting} isDisabled={visible.length === 0}
+            onClick={() => (isSelecting ? stopSelecting() : setIsSelecting(true))}>
+            {isSelecting ? 'Отменить' : 'Выбрать'}
+          </Chip>
+          <ViewToggle isCompact={isCompactView} onChange={onViewChange} />
+        </>}
       </div>
 
       {beforeList && <div className="history-card__before-list">{beforeList}</div>}
@@ -363,7 +383,7 @@ export const PaymentHistory: React.FC<PaymentHistoryProps> = ({
                 />
               )}
               <h3 className="ts-600-xl history-day__title">{day.title}</h3>
-              <DayTotals payments={day.payments} />
+              {showTotals && <DayTotals payments={day.payments} />}
             </div>
             {day.payments.map((payment) => {
               const common = {
@@ -374,7 +394,9 @@ export const PaymentHistory: React.FC<PaymentHistoryProps> = ({
                 quickActions: historyQuickActions(payment, comments[payment.id], onComment),
                 // В режиме выделения клик по строке отмечает её, иначе — открывает детали
                 onSelect: () => (isSelecting ? setMany([payment.id], !checked.has(payment.id)) : onSelect(payment)),
-                onTagClick: onQueryChange,
+                onTagClick: isAccounts ? (comment: string) => { onQueryChange(comment); setDraft(comment); } : onQueryChange,
+                showBankBadge: isAccounts,
+                executedColor: isAccounts ? 'var(--primitive-success)' : undefined,
               };
               return isCompactView ? (
                 <PaymentTableRow key={payment.id} {...common} />

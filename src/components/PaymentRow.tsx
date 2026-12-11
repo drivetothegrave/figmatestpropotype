@@ -1,7 +1,8 @@
 import React from 'react';
 import { bankLogoOf } from '../bankLogos';
 import { Avatar, IconButton, Tag } from '@pluginwoman/t-ds';
-import { Payment, STATUS_COLOR, STATUS_LABEL, formatAmount } from '../data';
+import { Payment, STATUS_COLOR, STATUS_LABEL, formatPaymentAmount } from '../data';
+import { PaymentBankAvatar } from './PaymentBankAvatar';
 
 export interface QuickAction {
   /** Короткая подпись в тултипе */
@@ -42,6 +43,8 @@ interface PaymentRowProps {
   isCompact?: boolean;
   /** Мелкая строка виджета «История» в редизайне: текст 14px, аватар 24px */
   isSmall?: boolean;
+  showBankBadge?: boolean;
+  executedColor?: string;
 }
 
 export const PaymentRow: React.FC<PaymentRowProps> = ({
@@ -55,6 +58,8 @@ export const PaymentRow: React.FC<PaymentRowProps> = ({
   onTagClick,
   isCompact = false,
   isSmall = false,
+  showBankBadge = false,
+  executedColor,
 }) => (
   <div
     role="button"
@@ -86,10 +91,10 @@ export const PaymentRow: React.FC<PaymentRowProps> = ({
         className={`${isSmall ? 'ts-600-s' : 'ts-600-m'} payment-row__amount`}
         style={{ color: payment.sum > 0 ? 'var(--primitive-success)' : undefined }}
       >
-        {formatAmount(payment.sum, payment.currency)}
+        {formatPaymentAmount(payment)}
       </span>
       {hasStatus && (
-        <span className="ts-500-xs" style={{ color: STATUS_COLOR[payment.status] }}>
+        <span className="ts-500-xs" style={{ color: (payment.status === 'done' && executedColor) || STATUS_COLOR[payment.status] }}>
           {STATUS_LABEL[payment.status]}
         </span>
       )}
@@ -121,7 +126,9 @@ export const PaymentRow: React.FC<PaymentRowProps> = ({
       {!isCompact && <span className="ts-400-xs payment-row__secondary">{payment.meta}</span>}
     </div>
 
-    <Avatar size={isSmall ? 24 : 32} shape="circle" imageUrl={bankLogoOf(payment.counterparty)} label={payment.avatarLabel} />
+    {showBankBadge ? <PaymentBankAvatar payment={payment} /> : (
+      <Avatar size={isSmall ? 24 : 32} shape="circle" imageUrl={bankLogoOf(payment.counterparty)} label={payment.avatarLabel} />
+    )}
 
     <QuickActionsBar actions={quickActions} />
   </div>

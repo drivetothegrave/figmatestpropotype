@@ -1,0 +1,70 @@
+.balance-breakdown {
+  position: relative;
+  align-self: flex-end;
+}
+
+.balance-breakdown__trigger {
+  display: grid;
+  justify-items: end;
+  gap: var(--spacing-0-5x);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  text-align: end;
+}
+
+.balance-breakdown__label,
+.balance-breakdown__updated {
+  color: var(--primitive-secondary);
+}
+
+.balance-breakdown__popup {
+  position: absolute;
+  z-index: 2;
+  inset: 100% 0 auto auto;
+  width: min(calc(2 * var(--spacing-40x) + var(--spacing-5x)), calc(100vw - var(--spacing-10x)));
+  padding-top: var(--spacing-3x);
+}
+
+.balance-breakdown__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4x);
+  padding: var(--spacing-5x);
+  border-radius: var(--rounding-3x);
+  background: var(--popup-primary);
+  box-shadow: var(--Popout);
+}
+
+.balance-breakdown__panel .ds-cell,
+.balance-breakdown__panel .ds-cell__content-area {
+  align-items: center;
+  gap: var(--spacing-3x);
+}
+
+.balance-breakdown__panel .ds-cell__right-accessory {
+  height: auto;
+}
+
+.balance-breakdown__account .ds-cell__left-accessory {
+  align-self: flex-start;
+  height: auto;
+}
+
+.balance-breakdown__divider {
+  border-top: 1px solid var(--container-transparent-2);
+}
+
+.balance-breakdown__summary {
+  min-height: var(--spacing-5x);
+}
+
+.balance-breakdown__amount {
+  color: var(--primitive-primary);
+  white-space: nowrap;
+}
+
+.balance-breakdown__amount--blocked {
+  color: var(--primitive-error);
+}

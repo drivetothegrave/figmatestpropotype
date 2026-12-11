@@ -1319,48 +1319,11 @@ button {
   cursor: pointer;
 }
 
-/* Блок ассистента: поле 48px и строка задач */
+/* Поле ассистента и строка задач */
 .assistant {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-4x);
-  padding: var(--spacing-5x);
-  border: 1px solid var(--category-amethyst);
-  border-radius: var(--rounding-4x);
-  background: linear-gradient(
-    -60deg,
-    color-mix(in srgb, var(--category-amethyst) 12%, transparent),
-    transparent
-  );
-}
-
-.assistant__field {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-3x);
-  height: var(--spacing-12x);
-  padding: 0 var(--spacing-3x);
-  border-radius: var(--rounding-3x);
-  background: var(--container-transparent-1);
-}
-
-.assistant__icon {
-  --icon-size: var(--icon-size-s);
-  color: var(--category-amethyst);
-}
-
-.assistant__input {
-  flex: 1 1 auto;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--primitive-primary);
-}
-
-.assistant__input::placeholder {
-  color: var(--primitive-secondary);
 }
 
 .assistant__tasks {
@@ -2736,46 +2699,6 @@ button {
   padding: var(--spacing-2-5x) var(--spacing-5x) var(--spacing-5x);
 }
 
-.assistant-chat__input {
-  display: flex;
-  align-items: flex-end;
-  border: 1px solid var(--primitive-neutral-3);
-  border-radius: var(--rounding-12x);
-}
-
-.assistant-chat__input input {
-  flex: 1;
-  min-width: 0;
-  padding: 15px 0 15px var(--spacing-5x);
-  border: 0;
-  background: none;
-  color: var(--primitive-primary);
-  outline: none;
-}
-
-.assistant-chat__input input::placeholder {
-  color: var(--primitive-neutral-4);
-}
-
-/* Иконка «Send Message» из макета — маской, чтобы красить: серая пустая, фиолетовая с текстом */
-.assistant-chat__send {
-  flex: 0 0 auto;
-  width: 34px;
-  height: 34px;
-  margin: 0 var(--spacing-2x) var(--spacing-2x) var(--spacing-2-5x);
-  padding: 0;
-  border: 0;
-  background: var(--primitive-brand);
-  -webkit-mask: url('./assets/assistant/send.svg') center / 34px 34px no-repeat;
-  mask: url('./assets/assistant/send.svg') center / 34px 34px no-repeat;
-  cursor: pointer;
-}
-
-.assistant-chat__send:disabled {
-  background: var(--primitive-neutral-3);
-  cursor: default;
-}
-
 /* Логотип в шапке ведёт на главную */
 .app-nav .main-page-navigation-bar__logo {
   cursor: pointer;
@@ -3282,10 +3205,6 @@ button {
   margin-top: auto;
   padding: var(--spacing-4x) 0 var(--spacing-8x);
   background: linear-gradient(to bottom, transparent, var(--container-default) var(--spacing-4x));
-}
-
-.future-dialog__composer .future-ask {
-  background-color: var(--container-default);
 }
 
 /* Страница ветки на всю высоту — поле ввода внизу экрана даже в коротком разговоре */

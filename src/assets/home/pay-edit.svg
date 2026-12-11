@@ -1,0 +1,19 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="84" height="84" viewBox="0 0 84 84" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Button" filter="url(#filter0_d_0_3326)">
+<circle id="Fill" cx="42" cy="37" r="27" fill="white"/>
+<g id="Icon">
+<path id="Icon_2" d="M43.8788 27.7068C45.0502 26.5355 46.9494 26.5356 48.1209 27.7068L51.2928 30.8786C52.4643 32.0501 52.4642 33.9492 51.2928 35.1208L41.7069 44.7068C41.5788 44.8348 41.4187 44.9264 41.243 44.9704L33.243 46.9704C32.9022 47.0556 32.5412 46.9551 32.2928 46.7068C32.0446 46.4584 31.945 46.0982 32.0301 45.7575L34.0301 37.7575C34.0741 37.5817 34.1647 37.4209 34.2928 37.2927L43.8788 27.7068ZM35.9032 38.5114L34.3749 44.6257L40.4891 43.0974L46.5858 36.9997L41.9999 32.4138L35.9032 38.5114ZM46.7069 29.1208C46.3164 28.7307 45.6832 28.7306 45.2928 29.1208L43.4139 30.9997L47.9999 35.5857L49.8788 33.7068C50.2691 33.3162 50.2692 32.6832 49.8788 32.2927L46.7069 29.1208Z" fill="#835DE1"/>
+</g>
+</g>
+<defs>
+<filter id="filter0_d_0_3326" x="0" y="0" width="84" height="84" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="5"/>
+<feGaussianBlur stdDeviation="7.5"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.05 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_0_3326"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_0_3326" result="shape"/>
+</filter>
+</defs>
+</svg>

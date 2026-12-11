@@ -2,9 +2,9 @@ import React from 'react';
 import ReactDOM from 'react-dom';
 import { Cell, CellRightAccessory, Search } from '@pluginwoman/t-ds';
 import { Magnifier } from '@pluginwoman/t-ds/icons';
-import { Payment, formatAmount } from '../data';
+import { Payment, formatPaymentAmount } from '../data';
 import { matchSuggestions } from '../suggest';
-import { completions, isSmart, parseQuery, smartMatches, summarize } from '../smartQuery';
+import { FilterState, completions, filterMatches, isSmart, mergeFilters, parseQuery, summarize, toFilterState } from '../smartQuery';
 import { SmartTotal } from './SmartSummary';
 
 interface CompactSearchProps {
@@ -18,6 +18,8 @@ interface CompactSearchProps {
   query?: string;
   onQueryChange?: (query: string) => void;
   className?: string;
+  filters?: FilterState;
+  today?: string;
 }
 
 const PREVIEW_LIMIT = 3;
@@ -41,6 +43,8 @@ export const CompactSearch: React.FC<CompactSearchProps> = ({
   query: controlledQuery,
   onQueryChange,
   className = '',
+  filters = {},
+  today,
 }) => {
   const [ownQuery, setOwnQuery] = React.useState('');
   const query = controlledQuery ?? ownQuery;
@@ -53,11 +57,13 @@ export const CompactSearch: React.FC<CompactSearchProps> = ({
   const q = query.trim();
   // «Умный» разбор: «входящие за май от 50 тыс» → фильтры + остаток текста
   const counterparties = payments.map((p) => p.counterparty);
-  const parsed = parseQuery(q, counterparties);
+  const parsed = parseQuery(q, counterparties, today);
   const smart = isSmart(parsed);
-  const found = q ? payments.filter((p) => smartMatches(p, comments[p.id], parsed)) : [];
+  const typed = toFilterState(parsed);
+  const effective = mergeFilters(typed.currency ? { ...filters, rublesOnly: undefined } : filters, typed);
+  const found = q ? payments.filter((p) => filterMatches(p, comments[p.id], effective, parsed.text)) : [];
   const total = summarize(found);
-  const hints = q ? completions(query, parsed, counterparties) : [];
+  const hints = q ? completions(query, parsed, counterparties, today) : [];
   const commentHints =
     q && !smart ? matchSuggestions(Array.from(new Set(Object.values(comments))), q, 3).filter((c) => c !== q) : [];
 
@@ -166,7 +172,7 @@ export const CompactSearch: React.FC<CompactSearchProps> = ({
           verticalPadding="2x"
           rightAccessory={
             <span className={item.payment.sum > 0 ? 'compact-search__amount--income' : undefined}>
-              <CellRightAccessory variant="text-m" text={formatAmount(item.payment.sum, item.payment.currency)} />
+              <CellRightAccessory variant="text-m" text={formatPaymentAmount(item.payment)} />
             </span>
           }
           onClick={() => choose(item)}

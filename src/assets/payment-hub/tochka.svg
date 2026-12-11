@@ -1,0 +1,13 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Content">
+<mask id="mask0_0_2449" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32">
+<path id="Mask" d="M16 0C26.9091 0 32 5.09091 32 16C32 26.9091 26.9091 32 16 32C5.09091 32 0 26.9091 0 16C0 5.09091 5.09091 0 16 0Z" fill="#191919"/>
+</mask>
+<g mask="url(#mask0_0_2449)">
+<g id="Bank Tochka">
+<rect width="32" height="32" fill="#7F42E1"/>
+<path id="Logo" d="M22 10H10V14H14V23.3333H18V14H22V10Z" fill="white"/>
+</g>
+</g>
+</g>
+</svg>

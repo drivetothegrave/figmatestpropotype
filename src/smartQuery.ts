@@ -51,8 +51,8 @@ const monthRange = (year: number, month: number) => {
 };
 
 /** Месяц без года — ближайший прошедший (или текущий) */
-function resolveYear(month: number): number {
-  const today = fromIso(TODAY_ISO);
+function resolveYear(month: number, todayIso: string): number {
+  const today = fromIso(todayIso);
   return month > today.getMonth() ? today.getFullYear() - 1 : today.getFullYear();
 }
 
@@ -64,7 +64,7 @@ function startOfWeek(iso: string): string {
 
 interface Rule {
   re: RegExp;
-  apply: (m: RegExpMatchArray, q: ParsedQuery) => QueryToken['label'] | undefined;
+  apply: (m: RegExpMatchArray, q: ParsedQuery, today: string) => QueryToken['label'] | undefined;
   kind: TokenKind;
 }
 
@@ -122,13 +122,13 @@ const RULES: Rule[] = [
   {
     kind: 'period',
     re: /(?:^|\s)(?:за\s+|на\s+)?сегодня(?=\s|$)/,
-    apply: (_, q) => ((q.period = { from: TODAY_ISO, to: TODAY_ISO }), 'Сегодня'),
+    apply: (_, q, today) => ((q.period = { from: today, to: today }), 'Сегодня'),
   },
   {
     kind: 'period',
     re: /(?:^|\s)(?:за\s+)?вчера(?=\s|$)/,
-    apply: (_, q) => {
-      const d = addDays(TODAY_ISO, -1);
+    apply: (_, q, today) => {
+      const d = addDays(today, -1);
       q.period = { from: d, to: d };
       return 'Вчера';
     },
@@ -136,13 +136,13 @@ const RULES: Rule[] = [
   {
     kind: 'period',
     re: /(?:^|\s)(?:за\s+|на\s+)?(?:эта|этой|эту|текущая|текущей|текущую)\s+недел[а-яa-z0-9]*/,
-    apply: (_, q) => ((q.period = { from: startOfWeek(TODAY_ISO), to: TODAY_ISO }), 'Эта неделя'),
+    apply: (_, q, today) => ((q.period = { from: startOfWeek(today), to: today }), 'Эта неделя'),
   },
   {
     kind: 'period',
     re: /(?:^|\s)(?:за\s+|на\s+)?прошл[а-яa-z0-9]+\s+недел[а-яa-z0-9]*/,
-    apply: (_, q) => {
-      const from = addDays(startOfWeek(TODAY_ISO), -7);
+    apply: (_, q, today) => {
+      const from = addDays(startOfWeek(today), -7);
       q.period = { from, to: addDays(from, 6) };
       return 'Прошлая неделя';
     },
@@ -150,17 +150,17 @@ const RULES: Rule[] = [
   {
     kind: 'period',
     re: /(?:^|\s)(?:за\s+|в\s+)?(?:этом|этот|текущем|текущий)\s+месяц[а-яa-z0-9]*/,
-    apply: (_, q) => {
-      const t = fromIso(TODAY_ISO);
-      q.period = { from: monthRange(t.getFullYear(), t.getMonth()).from, to: TODAY_ISO };
+    apply: (_, q, today) => {
+      const t = fromIso(today);
+      q.period = { from: monthRange(t.getFullYear(), t.getMonth()).from, to: today };
       return MONTHS_NOM[t.getMonth()] + ' ' + t.getFullYear();
     },
   },
   {
     kind: 'period',
     re: /(?:^|\s)(?:за\s+|в\s+)?прошл[а-яa-z0-9]+\s+месяц[а-яa-z0-9]*/,
-    apply: (_, q) => {
-      const t = fromIso(TODAY_ISO);
+    apply: (_, q, today) => {
+      const t = fromIso(today);
       const d = new Date(t.getFullYear(), t.getMonth() - 1, 1);
       q.period = monthRange(d.getFullYear(), d.getMonth());
       return MONTHS_NOM[d.getMonth()] + ' ' + d.getFullYear();
@@ -169,9 +169,9 @@ const RULES: Rule[] = [
   {
     kind: 'period',
     re: /(?:^|\s)(?:за\s+|в\s+)?([1-4])\s*(?:-?й\s+)?(?:квартал[а-яa-z0-9]*|кв\.?)(?:\s+(20\d\d))?/,
-    apply: (m, q) => {
+    apply: (m, q, today) => {
       const n = Number(m[1]);
-      const year = m[2] ? Number(m[2]) : fromIso(TODAY_ISO).getFullYear();
+      const year = m[2] ? Number(m[2]) : fromIso(today).getFullYear();
       q.period = { from: monthRange(year, (n - 1) * 3).from, to: monthRange(year, n * 3 - 1).to };
       return `${n} квартал ${year}`;
     },
@@ -179,10 +179,10 @@ const RULES: Rule[] = [
   {
     kind: 'period',
     re: new RegExp(String.raw`(?:^|\s)(?:за\s+|в\s+|во\s+)?(` + MONTH_STEMS.join('|') + String.raw`)[а-яa-z0-9]*(?:\s+(20\d\d))?(?=\s|$)`),
-    apply: (m, q) => {
+    apply: (m, q, today) => {
       const month = MONTH_STEMS.findIndex((stem) => new RegExp('^' + stem).test(m[1]));
       if (month < 0) return undefined;
-      const year = m[2] ? Number(m[2]) : resolveYear(month);
+      const year = m[2] ? Number(m[2]) : resolveYear(month, today);
       q.period = monthRange(year, month);
       return `${MONTHS_NOM[month]} ${year}`;
     },
@@ -217,7 +217,7 @@ const STOP = /(?:^|\s)(за|в|во|на|по|с|со|и|от|до|у|все|в�
 /** Основное слово контрагента: «Лаванда, ООО» → «лаванда» */
 const counterpartyKey = (name: string) => norm(name.split(',')[0]).replace(/["«»]/g, '').trim();
 
-export function parseQuery(query: string, counterparties: string[]): ParsedQuery {
+export function parseQuery(query: string, counterparties: string[], today = TODAY_ISO): ParsedQuery {
   const parsed: ParsedQuery = { text: '', tokens: [] };
   let rest = ' ' + norm(query) + ' ';
 
@@ -226,7 +226,7 @@ export function parseQuery(query: string, counterparties: string[]): ParsedQuery
     if (rule.kind !== 'amount' && parsed.tokens.some((t) => t.kind === rule.kind)) continue;
     const m = rest.match(rule.re);
     if (!m) continue;
-    const label = rule.apply(m, parsed);
+    const label = rule.apply(m, parsed, today);
     if (!label) continue;
     parsed.tokens.push({ kind: rule.kind, label, raw: m[0].trim() });
     rest = rest.replace(m[0], ' ');
@@ -258,7 +258,7 @@ export function smartMatches(payment: Payment, comment: string | undefined, q: P
   if (q.direction === 'out' && payment.sum >= 0) return false;
   if (q.period && (payment.date < q.period.from || payment.date > q.period.to)) return false;
   if (q.amount) {
-    const abs = Math.abs(payment.sum);
+    const abs = payment.amountDue ?? Math.abs(payment.sum);
     if (q.amount.min !== undefined && abs < q.amount.min) return false;
     if (q.amount.max !== undefined && abs > q.amount.max) return false;
   }
@@ -298,11 +298,11 @@ export function summarize(payments: Payment[]) {
 }
 
 /** Подсказки продолжения запроса: «входящие» → «входящие за сентябрь», «за прошлый месяц»… */
-export function completions(query: string, parsed: ParsedQuery, counterparties: string[]): string[] {
+export function completions(query: string, parsed: ParsedQuery, counterparties: string[], today = TODAY_ISO): string[] {
   const base = query.trim();
   if (!base) return [];
   const out: string[] = [];
-  const t = fromIso(TODAY_ISO);
+  const t = fromIso(today);
   const prevMonth = MONTHS_NOM[(t.getMonth() + 11) % 12].toLowerCase();
   const thisMonth = MONTHS_NOM[t.getMonth()].toLowerCase();
   const endsWithZa = /\sза$/.test(base);
@@ -340,6 +340,8 @@ export interface FilterState {
   status?: { value: PaymentStatus; label: string };
   currency?: { label: string };
   counterparty?: { value: string; label: string };
+  account?: { value: string; label: string };
+  rublesOnly?: boolean;
 }
 
 /** Что распознано в запросе → состояние фильтров */
@@ -360,11 +362,14 @@ export const mergeFilters = (base: FilterState, typed: FilterState): FilterState
 
 /** Дополнительные фильтры — те, для которых нет своего чипа (уходят в кнопку фильтров) */
 export const extraFilters = (f: FilterState) =>
-  [f.amount?.label, f.status?.label, f.currency?.label, f.counterparty?.label].filter((x): x is string => Boolean(x));
+  [f.amount?.label, f.status?.label, f.currency?.label, f.counterparty?.label, f.account?.label, f.rublesOnly ? 'Рубли' : undefined]
+    .filter((x): x is string => Boolean(x));
 
 export const hasFilters = (f: FilterState) => Boolean(f.direction || f.period || extraFilters(f).length);
 
 export function filterMatches(payment: Payment, comment: string | undefined, f: FilterState, text: string): boolean {
+  if (f.account && payment.sourceAccount !== f.account.value) return false;
+  if (f.rublesOnly && payment.currency) return false;
   return smartMatches(payment, comment, {
     direction: f.direction,
     period: f.period,
@@ -378,11 +383,12 @@ export function filterMatches(payment: Payment, comment: string | undefined, f: 
 }
 
 /** Варианты периода для чипа «За всё время» */
-export function periodOptions(): { label: string; from: string; to: string }[] {
-  const phrases = ['эта неделя', 'этот месяц', 'прошлый месяц', '3 квартал'];
-  const t = fromIso(TODAY_ISO);
+export function periodOptions(today = TODAY_ISO): { label: string; from: string; to: string }[] {
+  const t = fromIso(today);
+  const previousQuarter = new Date(t.getFullYear(), Math.floor(t.getMonth() / 3) * 3 - 1, 1);
+  const phrases = ['эта неделя', 'этот месяц', 'прошлый месяц', `${Math.floor(previousQuarter.getMonth() / 3) + 1} квартал ${previousQuarter.getFullYear()}`];
   for (let i = 2; i <= 4; i += 1) phrases.push(MONTHS_NOM[(t.getMonth() - i + 12) % 12].toLowerCase());
   return phrases
-    .map((phrase) => toFilterState(parseQuery(phrase, [])).period)
+    .map((phrase) => toFilterState(parseQuery(phrase, [], today)).period)
     .filter((p): p is { from: string; to: string; label: string } => Boolean(p));
 }

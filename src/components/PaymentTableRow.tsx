@@ -1,7 +1,8 @@
 import React from 'react';
 import { bankLogoOf } from '../bankLogos';
 import { Avatar, Tag } from '@pluginwoman/t-ds';
-import { Payment, STATUS_COLOR, STATUS_LABEL, formatAmount } from '../data';
+import { Payment, STATUS_COLOR, STATUS_LABEL, formatPaymentAmount } from '../data';
+import { PaymentBankAvatar } from './PaymentBankAvatar';
 import { QuickAction, QuickActionsBar } from './PaymentRow';
 
 /** «№6884, 13:40» → «13:40» */
@@ -17,6 +18,8 @@ interface PaymentTableRowProps {
   quickActions: QuickAction[];
   onSelect: () => void;
   onTagClick?: (comment: string) => void;
+  showBankBadge?: boolean;
+  executedColor?: string;
 }
 
 /**
@@ -32,6 +35,8 @@ export const PaymentTableRow: React.FC<PaymentTableRowProps> = ({
   quickActions,
   onSelect,
   onTagClick,
+  showBankBadge = false,
+  executedColor,
 }) => (
   <div
     role="button"
@@ -56,12 +61,12 @@ export const PaymentTableRow: React.FC<PaymentTableRowProps> = ({
         className="ts-600-m payment-table-row__sum"
         style={{ color: payment.sum > 0 ? 'var(--primitive-success)' : undefined }}
       >
-        {formatAmount(payment.sum, payment.currency)}
+        {formatPaymentAmount(payment)}
       </span>
       {hasStatus && (
         <span
           className="ts-500-xs payment-table-row__status payment-table-row__ellipsis"
-          style={{ color: STATUS_COLOR[payment.status] }}
+          style={{ color: (payment.status === 'done' && executedColor) || STATUS_COLOR[payment.status] }}
         >
           {STATUS_LABEL[payment.status]}
         </span>
@@ -69,7 +74,9 @@ export const PaymentTableRow: React.FC<PaymentTableRowProps> = ({
     </span>
 
     <span className="payment-table-row__counterparty">
-      <Avatar size={24} shape="circle" imageUrl={bankLogoOf(payment.counterparty)} label={payment.avatarLabel} />
+      {showBankBadge ? <PaymentBankAvatar payment={payment} small /> : (
+        <Avatar size={24} shape="circle" imageUrl={bankLogoOf(payment.counterparty)} label={payment.avatarLabel} />
+      )}
       <span className="ts-500-m payment-table-row__ellipsis">{payment.counterparty}</span>
     </span>
 

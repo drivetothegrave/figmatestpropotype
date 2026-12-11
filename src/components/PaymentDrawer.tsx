@@ -13,7 +13,7 @@ import {
 } from '@pluginwoman/t-ds/icons';
 import { FilePdf } from '@pluginwoman/t-ds/icons/20/Graphic';
 import { InformationCircle } from '@pluginwoman/t-ds/icons/20/Filled';
-import { Payment, STATUS_LABEL, formatAmount } from '../data';
+import { Payment, STATUS_LABEL, formatPaymentAmount } from '../data';
 import russiaLogo from '../assets/logos/Russia.svg';
 
 interface DrawerAction {
@@ -94,7 +94,7 @@ export const PaymentDrawer: React.FC<PaymentDrawerProps> = ({
         <div className="payment-drawer__content">
           <div className="payment-drawer__event">
             <div className="payment-drawer__title">
-              <span className="ts-600-4xl">{formatAmount(payment.sum, payment.currency)}</span>
+              <span className="ts-600-4xl">{formatPaymentAmount(payment)}</span>
               <span className="ts-500-m">{payment.operationName}</span>
             </div>
 

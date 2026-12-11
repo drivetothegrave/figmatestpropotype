@@ -1,0 +1,144 @@
+.new-home__chat-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3x);
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+
+.new-home__thread {
+  justify-content: space-between;
+  width: 100%;
+}
+
+.new-home__thread span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.new-home.new-home--assistant {
+  grid-template-columns: 260px minmax(0, 1fr);
+}
+
+.new-home--assistant .new-home__main {
+  padding: 0 var(--spacing-5x);
+}
+
+.payment-chat {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: var(--spacing-4x);
+  height: 100dvh;
+}
+
+.payment-chat::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: var(--spacing-40x);
+  background: radial-gradient(ellipse at top, var(--bg-brand-1), transparent 72%);
+  opacity: 0.64;
+  pointer-events: none;
+  content: '';
+}
+
+.payment-chat__heading {
+  position: fixed;
+  z-index: 2;
+  top: var(--spacing-4x);
+  right: var(--spacing-4x);
+}
+
+.payment-chat__composer {
+  padding-bottom: var(--spacing-16x);
+}
+
+.payment-chat__messages,
+.payment-chat__turn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8x);
+}
+
+.payment-chat__messages {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin-inline: calc(-1 * var(--spacing-5x));
+  padding-inline: var(--spacing-5x);
+  padding-top: var(--spacing-16x);
+}
+
+.payment-chat__question {
+  align-self: flex-end;
+  width: min(85%, calc(var(--spacing-40x) + var(--spacing-30x) + var(--spacing-1-5x)));
+  padding: var(--spacing-2-5x) var(--spacing-4x) calc(var(--spacing-3x) + var(--spacing-0-5x));
+  border-radius: var(--rounding-2-5x);
+  background: var(--bg-brand-1);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.payment-chat__reply {
+  display: grid;
+  gap: var(--spacing-4x);
+  min-width: 0;
+}
+
+.payment-chat__card {
+  display: grid;
+  grid-template-columns: minmax(min-content, var(--spacing-30x)) minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--spacing-5x);
+  width: calc(100% + 2 * var(--spacing-5x));
+  margin-inline: calc(-1 * var(--spacing-5x));
+  padding: var(--spacing-4x) var(--spacing-5x);
+  border: 0;
+  border-radius: var(--rounding-4x);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.payment-chat__card:hover {
+  background: var(--container-transparent-1);
+}
+
+.payment-chat__card-column {
+  display: grid;
+  gap: var(--spacing-1-5x);
+}
+
+.payment-chat__status-text {
+  color: var(--primitive-brand);
+}
+
+@media (max-width: 1279px) {
+  .new-home.new-home--assistant {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 699px) {
+  .new-home--assistant .new-home__menu {
+    display: none;
+  }
+
+  .payment-chat__composer {
+    padding-bottom: calc(var(--spacing-20x) + var(--spacing-4x));
+  }
+
+  .payment-chat__card {
+    grid-template-columns: minmax(min-content, var(--spacing-24x)) minmax(0, 1fr) auto;
+    gap: var(--spacing-3x);
+  }
+}

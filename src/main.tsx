@@ -2,10 +2,10 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import '@pluginwoman/t-ds';
 import './app.css';
-import { App } from './App';
+import { HomePage } from './components/new-home/HomePage';
 
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <App />
+    <HomePage />
   </React.StrictMode>,
 );

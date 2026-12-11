@@ -3,6 +3,7 @@ import { Avatar, Modal, ModalHeader } from '@pluginwoman/t-ds';
 import { Watch } from '@pluginwoman/t-ds/icons/20/Stroked';
 import { AssistantAction, AssistantContext, AssistantReply, ChatMessage, GREETING, answer, nowTime } from '../../assistant';
 import assistantAvatar from '../../assets/assistant/avatar.svg';
+import { AssistantComposer } from '../AssistantComposer';
 
 /** Пока ассистент готовит ответ — статус под последним сообщением */
 const STATUS_STEPS: { text: string; ms: number }[] = [
@@ -109,25 +110,12 @@ const AssistantBubble: React.FC<{ message: ChatMessage; onAction: (action: Assis
 };
 
 export const AssistantChat: React.FC<AssistantChatProps> = ({ isOpen, onClose, messages, status, onAsk, onAction }) => {
-  const [draft, setDraft] = React.useState('');
   const endRef = React.useRef<HTMLDivElement | null>(null);
-  const inputRef = React.useRef<HTMLInputElement | null>(null);
 
   // Новое сообщение или статус — прокручиваем к низу переписки
   React.useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' });
   }, [messages, status, isOpen]);
-
-  React.useEffect(() => {
-    if (isOpen) window.setTimeout(() => inputRef.current?.focus(), 50);
-  }, [isOpen]);
-
-  const send = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!draft.trim()) return;
-    onAsk(draft);
-    setDraft('');
-  };
 
   return (
     <Modal
@@ -141,24 +129,9 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({ isOpen, onClose, m
         </div>
       }
       footer={
-        <form className="assistant-chat__footer" onSubmit={send}>
-          <div className="assistant-chat__input">
-            <input
-              ref={inputRef}
-              className="ts-400-m"
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              placeholder="Спросить или найти"
-              aria-label="Спросить или найти"
-            />
-            <button
-              type="submit"
-              className="assistant-chat__send hoverOpacity"
-              disabled={!draft.trim()}
-              aria-label="Отправить"
-            />
-          </div>
-        </form>
+        <div className="assistant-chat__footer">
+          <AssistantComposer onSend={onAsk} placeholder="Спросить или найти" autoFocus={isOpen} />
+        </div>
       }
     >
       <div className="assistant-chat__messages">

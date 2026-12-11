@@ -1,0 +1,251 @@
+.new-home.new-home--payments {
+  grid-template-columns: 260px minmax(0, 1fr);
+}
+
+.new-home--payments .new-home__main {
+  display: block;
+  padding-block: var(--spacing-16x);
+}
+
+.new-home__logo-button,
+.new-home__section-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.new-home__section-button {
+  position: relative;
+  width: 100%;
+}
+
+.new-home__section-button:is(:hover, [aria-current='page']) {
+  color: var(--primitive-primary);
+}
+
+.new-home__section-button:is(:hover, [aria-current='page'])::before {
+  position: absolute;
+  inset: calc(-1 * var(--spacing-1-5x)) calc(-1 * var(--spacing-2x));
+  border-radius: var(--rounding-2x);
+  background: var(--container-transparent-1);
+  content: '';
+  pointer-events: none;
+}
+
+.new-home__utility--counted {
+  position: relative;
+  min-width: 0;
+}
+
+.new-home__utility--counted .ds-badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  pointer-events: none;
+}
+
+.payments-hub {
+  --payments-hub-columns: minmax(0, 1fr) minmax(0, 1fr);
+  --payments-hub-column-gap: var(--spacing-16x);
+  display: grid;
+  gap: var(--spacing-4x);
+}
+
+.payments-hub__shortcuts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, calc(var(--spacing-30x) + var(--spacing-5x))));
+  gap: var(--spacing-4x);
+}
+
+.payments-hub__shortcut {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: var(--spacing-2-5x);
+  padding: var(--spacing-4x);
+  border: 0;
+  border-radius: var(--rounding-4x);
+  background: color-mix(in srgb, var(--container-transparent-1) 60%, transparent);
+  color: inherit;
+  text-align: left;
+}
+
+button.payments-hub__shortcut {
+  cursor: pointer;
+}
+
+button.payments-hub__shortcut:hover {
+  background: var(--container-transparent-1);
+}
+
+.payments-hub__tile-icon,
+.payments-hub__icon {
+  display: grid;
+  place-items: center;
+  width: var(--spacing-8x);
+  height: var(--spacing-8x);
+}
+
+.payments-hub__tile-icon {
+  width: var(--spacing-7-5x);
+  height: var(--spacing-7-5x);
+}
+
+.payments-hub__icon > img {
+  grid-area: 1 / 1;
+}
+
+.payments-hub__bank-logo {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: #ffdd2d;
+  mask-repeat: no-repeat;
+  mask-position: center;
+}
+
+.payments-hub__tabs .tabs-carousel__bar {
+  padding-block: var(--spacing-4x);
+}
+
+.payments-hub__columns,
+.payments-hub__templates {
+  display: grid;
+  grid-template-columns: var(--payments-hub-columns);
+  column-gap: var(--payments-hub-column-gap);
+  margin-inline: calc(-1 * var(--spacing-5x));
+}
+
+.payments-hub__templates {
+  grid-auto-flow: column;
+  grid-template-rows: repeat(2, auto);
+}
+
+.payments-hub__template.ds-cell {
+  align-items: start;
+  gap: var(--spacing-3x);
+  padding-inline: var(--spacing-5x);
+}
+
+.payments-hub__template .ds-cell__content-area {
+  align-self: start;
+  align-items: center;
+  gap: var(--spacing-2-5x);
+}
+
+.payments-hub__template .ds-cell__title > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.payments-hub__template .ds-cell__right-accessory {
+  height: auto;
+}
+
+.payments-hub__template .ds-cell__left-accessory {
+  height: auto;
+  align-self: start;
+}
+
+.payments-hub__template .icon-button {
+  --icon-button-size: var(--spacing-6x);
+}
+
+.payments-hub__empty {
+  padding-block: var(--spacing-2x);
+}
+
+.payments-hub__column {
+  min-width: 0;
+}
+
+.payments-hub__group + .payments-hub__group {
+  margin-top: var(--spacing-4x);
+}
+
+.payments-hub__group h2 {
+  padding: var(--spacing-4x) var(--spacing-5x);
+}
+
+.payments-hub__entry {
+  display: block;
+  width: 100%;
+  padding: 0 var(--spacing-5x);
+  border: 0;
+  border-radius: var(--rounding-3x);
+  background: transparent;
+  text-align: left;
+}
+
+.payments-hub__action.ds-cell {
+  align-items: start;
+  min-height: var(--spacing-16x);
+}
+
+.payments-hub__action .ds-cell__content-area {
+  align-self: start;
+}
+
+.payments-hub__action:not(:has(.ds-cell__description)) .ds-cell__content-area {
+  align-self: center;
+}
+
+.payments-hub__action-icon {
+  background: var(--primitive-brand);
+  mask-repeat: no-repeat;
+  mask-position: center;
+}
+
+@media (max-width: 1279px) {
+  .new-home.new-home--payments {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 780px) {
+  .payments-hub {
+    --payments-hub-column-gap: var(--spacing-2x);
+  }
+}
+
+@media (max-width: 699px) {
+  .new-home__section-button {
+    width: auto;
+  }
+
+  .new-home--payments .new-home__main {
+    padding-block: var(--spacing-8x);
+  }
+
+  .new-home--payments .new-home__menu {
+    grid-row: auto;
+  }
+}
+
+@media (max-width: 479px) {
+  .payments-hub {
+    --payments-hub-columns: minmax(0, 1fr);
+  }
+
+  .payments-hub__shortcuts {
+    gap: var(--spacing-2x);
+  }
+
+  .payments-hub__shortcut {
+    padding: var(--spacing-2x);
+  }
+
+  .payments-hub__templates {
+    grid-auto-flow: row;
+    grid-template-rows: none;
+  }
+
+  .payments-hub__columns {
+    row-gap: var(--spacing-8x);
+  }
+}

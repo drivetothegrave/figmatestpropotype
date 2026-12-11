@@ -57,6 +57,7 @@ interface Searchable {
   counterparty: string;
   description: string;
   sum: number;
+  amountDue?: number;
 }
 
 /** Совпадает ли платёж с запросом: контрагент, назначение, сумма или комментарий */
@@ -67,7 +68,7 @@ export function paymentMatches(payment: Searchable, comment: string | undefined,
   const plain = [payment.counterparty, payment.description].join(' ').toLowerCase();
   return (
     plain.includes(q) ||
-    (/^\d+$/.test(digits) && String(Math.abs(payment.sum)).includes(digits)) ||
+    (/^\d+$/.test(digits) && String(payment.amountDue ?? Math.abs(payment.sum)).includes(digits)) ||
     (comment !== undefined && matchesQuery(comment, query))
   );
 }

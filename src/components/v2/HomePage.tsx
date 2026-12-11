@@ -1,7 +1,7 @@
 import React from 'react';
 import { Button } from '@pluginwoman/t-ds';
 import { ChevronDown, DocumentListAcsArrowDownOutgoing, FileListShortReverse, Filters, Wallet } from '@pluginwoman/t-ds/icons/32/Stroked';
-import { LetterAAcsStarShine } from '@pluginwoman/t-ds/icons/24/Filled';
+import { AssistantComposer } from '../AssistantComposer';
 import { Payment, formatRub, paymentsWord } from '../../data';
 import { FinanceWidget } from './FinanceWidget';
 import { InsightSettings } from '../../insights';
@@ -50,7 +50,6 @@ export const HomePage: React.FC<HomePageProps> = ({
   onOpenTasks,
   onAsk,
 }) => {
-  const [query, setQuery] = React.useState('');
   // Режим «Настройка главной»: правим черновик, на главную он попадает только по «Сохранить»
   const [draft, setDraft] = React.useState<HomeWidgetId[]>();
   const startEditing = () => {
@@ -86,27 +85,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       )}
 
       <section className="assistant">
-        {/* Enter — чат с ассистентом: вопрос баблом и ответ */}
-        <form
-          className="assistant__field"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!query.trim()) return;
-            onAsk(query.trim());
-            setQuery('');
-          }}
-        >
-          <span className="ds-icon ds-icon--m assistant__icon" aria-hidden="true">
-            <LetterAAcsStarShine />
-          </span>
-          <input
-            className="ts-400-m assistant__input"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Найти или спросить ассистента"
-            aria-label="Найти или спросить ассистента"
-          />
-        </form>
+        <AssistantComposer onSend={onAsk} placeholder="Найти или спросить ассистента" />
         <div className="assistant__tasks">
           <p className="ts-500-s">
             {settings.criticalTask ? 'Другие менее важные дела:' : 'Сегодня 2 важные задачи:'}{' '}

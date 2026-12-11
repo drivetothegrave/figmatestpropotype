@@ -1,0 +1,13 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Content">
+<mask id="mask0_0_201" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32">
+<path id="Mask" d="M16 0C26.9091 0 32 5.09091 32 16C32 26.9091 26.9091 32 16 32C5.09091 32 0 26.9091 0 16C0 5.09091 5.09091 0 16 0Z" fill="white"/>
+</mask>
+<g mask="url(#mask0_0_201)">
+<g id="Alfabank">
+<rect width="32" height="32" fill="#EF3124"/>
+<path id="Logo" d="M10 24.6667V22.1178H22.1788V24.6667H10ZM14.3494 13.9242H17.7345L16.1211 8.81072H16.0576L14.3498 13.9242H14.3494V13.9242ZM18.3033 7.86659L21.8942 18.655H19.237L18.4303 16.0907H13.6219L12.7517 18.6553H10.2536L14.0219 7.86697C14.3868 6.82051 14.8129 6 16.1843 6C17.5556 6 17.956 6.82387 18.3033 7.86697V7.86659V7.86659Z" fill-rule="evenodd" clip-rule="evenodd" fill="white"/>
+</g>
+</g>
+</g>
+</svg>

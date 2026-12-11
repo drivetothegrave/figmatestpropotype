@@ -1,4 +1,4 @@
-export type PaymentStatus = 'done' | 'progress' | 'sign' | 'credited' | 'second-sign' | 'docs';
+export type PaymentStatus = 'done' | 'progress' | 'sign' | 'credited' | 'second-sign' | 'docs' | 'cancelled' | 'rejected' | 'unpaid' | 'overdue';
 
 export interface Payment {
   id: string;
@@ -6,7 +6,12 @@ export interface Payment {
   sum: number;
   /** Валюта, если не рубли — в рублёвые итоги не попадает */
   currency?: 'USD';
+  /** Сумма выставленного, ещё не оплаченного счёта */
+  amountDue?: number;
   status: PaymentStatus;
+  sourceAccount?: string;
+  bankLogo?: string;
+  isInvoice?: boolean;
   counterparty: string;
   description: string;
   meta: string;
@@ -41,6 +46,10 @@ export const STATUS_LABEL: Record<PaymentStatus, string> = {
   credited: 'Зачислено',
   'second-sign': 'Ожидает вторую подпись',
   docs: 'Нужны документы',
+  cancelled: 'Отменено',
+  rejected: 'Отклонено',
+  unpaid: 'Не оплачен',
+  overdue: 'Просрочен',
 };
 
 export const STATUS_COLOR: Record<PaymentStatus, string> = {
@@ -50,6 +59,10 @@ export const STATUS_COLOR: Record<PaymentStatus, string> = {
   credited: 'var(--primitive-success)',
   'second-sign': 'var(--primitive-secondary)',
   docs: 'var(--primitive-brand)',
+  cancelled: 'var(--primitive-neutral-4)',
+  rejected: 'var(--primitive-error)',
+  unpaid: 'var(--primitive-neutral-4)',
+  overdue: 'var(--primitive-error)',
 };
 
 const rub = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
@@ -66,6 +79,10 @@ export function formatAmount(sum: number, currency?: 'USD'): string {
   const value = currency === 'USD' ? `${usd.format(Math.abs(sum))} $` : formatRub(sum);
   return `${sum < 0 ? '–' : '+'} ${value}`;
 }
+
+export const formatPaymentAmount = (payment: Payment) => payment.amountDue === undefined
+  ? formatAmount(payment.sum, payment.currency)
+  : formatRub(payment.amountDue);
 
 /** Рублёвые платежи — для итогов и сумм */
 export const inRub = <T extends { currency?: string }>(payments: T[]) => payments.filter((p) => !p.currency);
@@ -331,16 +348,16 @@ export const dayMonth = (iso: string) => {
 };
 
 /** Заголовок дня: «Сегодня, 9 октября», «Вчера, 8 октября», «22 сентября», «5 мая 2025» */
-export function dayTitle(iso: string): string {
-  if (iso === TODAY_ISO) return `Сегодня, ${dayMonth(iso)}`;
-  if (iso === addDays(TODAY_ISO, -1)) return `Вчера, ${dayMonth(iso)}`;
-  return iso.slice(0, 4) === TODAY_ISO.slice(0, 4) ? dayMonth(iso) : `${dayMonth(iso)} ${iso.slice(0, 4)}`;
+export function dayTitle(iso: string, today = TODAY_ISO): string {
+  if (iso === today) return `Сегодня, ${dayMonth(iso)}`;
+  if (iso === addDays(today, -1)) return `Вчера, ${dayMonth(iso)}`;
+  return iso.slice(0, 4) === today.slice(0, 4) ? dayMonth(iso) : `${dayMonth(iso)} ${iso.slice(0, 4)}`;
 }
 
 /** «№6884, 13:40» → «13:40» */
 const timeOfMeta = (meta: string) => meta.split(', ').pop() ?? '';
 
-function withDate(payment: Omit<Payment, 'date' | 'dateTime'>, date: string): Payment {
+export function withDate(payment: Omit<Payment, 'date' | 'dateTime'>, date: string): Payment {
   const dateTime = `${dayMonth(date)} ${date.slice(0, 4)}, ${timeOfMeta(payment.meta)}`;
   return { ...payment, date, dateTime, ...(payment.status === 'sign' ? { createdAt: dateTime } : {}) };
 }
@@ -433,12 +450,12 @@ const byNewest = (a: Payment, b: Payment) =>
 export const BASE_PAYMENTS: Payment[] = [...RECENT, ...HISTORY].sort(byNewest);
 
 /** Группировка по дням для таймлайна */
-export function groupByDay(payments: Payment[]): PaymentDay[] {
+export function groupByDay(payments: Payment[], today = TODAY_ISO): PaymentDay[] {
   const days: PaymentDay[] = [];
   [...payments].sort(byNewest).forEach((p) => {
     const last = days[days.length - 1];
     if (last && last.date === p.date) last.payments.push(p);
-    else days.push({ date: p.date, title: dayTitle(p.date), payments: [p] });
+    else days.push({ date: p.date, title: dayTitle(p.date, today), payments: [p] });
   });
   return days;
 }
