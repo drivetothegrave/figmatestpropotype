@@ -287,7 +287,8 @@
 }
 
 .new-home__aside {
-  position: relative;
+  position: sticky;
+  top: 0;
   z-index: 2;
   display: flex;
   flex-direction: column;
