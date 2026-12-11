@@ -21,17 +21,18 @@ import type { Transfer } from './TransferForm';
 
 export type TransferRecord = Transfer & { id: string; number: number; date: Date };
 
-const methods = [
-  { title: 'По реквизитам', description: 'Компании, физлицу или в бюджет', icon: payRequisites },
+const methods: readonly { title: string; description?: string; icon: string; action?: 'requisites' | 'all' }[] = [
+  { title: 'По реквизитам', description: 'Компании, физлицу или в бюджет', icon: payRequisites, action: 'requisites' },
   { title: 'По фото или документу', icon: payPhoto },
   { title: 'По номеру телефона', description: 'Через систему быстрых платежей', icon: paySbp },
   { title: 'Между своими счетами', description: 'В Точке или других банков', icon: payTransfer },
-  { title: 'Все платежи', icon: payAll },
+  { title: 'Все платежи', icon: payAll, action: 'all' },
 ];
 
-export function PayMenu({ onSelect }: { onSelect: () => void }) {
+export function PayMenu({ onSelect, onOpenPayments }: { onSelect: () => void; onOpenPayments: () => void }) {
   const [open, setOpen] = useState(false);
   const container = useRef<HTMLDivElement>(null);
+  const actions = { requisites: onSelect, all: onOpenPayments };
   function close() {
     setOpen(false);
   }
@@ -45,12 +46,12 @@ export function PayMenu({ onSelect }: { onSelect: () => void }) {
       <ContextMenu className="transfer-menu" isOpen={open} onClose={close}
         trigger={<Button size="xs" variant="secondary" isHugWidth className={open ? 'transfer-menu__trigger transfer-menu__active' : 'transfer-menu__trigger'}
           onClick={() => setOpen(!open)}>Заплатить</Button>}
-        items={methods.map(({ title, description, icon }, index) => ({
+        items={methods.map(({ title, description, icon, action }) => ({
           key: title,
           icon: <img src={icon} alt="" />,
           label: <span className="transfer-menu__label ts-500-s">{title}{description && <span className="ts-400-s">{description}</span>}</span>,
-          isDisabled: index !== 0,
-          onClick: index === 0 ? onSelect : undefined,
+          isDisabled: !action,
+          onClick: action ? actions[action] : undefined,
         }))}
       />
     </div>

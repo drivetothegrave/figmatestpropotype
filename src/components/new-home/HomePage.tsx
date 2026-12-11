@@ -7,7 +7,7 @@ import avatar from '../../assets/home/avatar.svg';
 import chat from '../../assets/home/chat.svg';
 import chatProfileChevron from '../../assets/home/chat-profile-chevron.svg';
 import chevron from '../../assets/home/chevron.svg';
-import compose from '../../assets/home/compose.svg';
+import newChat from '../../assets/home/new-chat.svg';
 import forecastDashes from '../../assets/home/forecast-dashes.svg';
 import forecastLine from '../../assets/home/forecast-line.svg';
 import forecastRule from '../../assets/home/forecast-rule.svg';
@@ -18,11 +18,9 @@ import notifications from '../../assets/home/notifications.svg';
 import payments from '../../assets/home/payments.svg';
 import services from '../../assets/home/services.svg';
 import settings from '../../assets/home/settings.svg';
-import sidebar from '../../assets/home/sidebar.svg';
 import statusGreen from '../../assets/home/status-green.svg';
 import statusGrey from '../../assets/home/status-grey.svg';
 import statusYellow from '../../assets/home/status-yellow.svg';
-import threadMarker from '../../assets/home/thread-marker.svg';
 import { AssistantComposer } from '../AssistantComposer';
 import { BalanceBreakdown } from './BalanceBreakdown';
 import { operationFromTransfer } from './operationFromTransfer';
@@ -53,6 +51,7 @@ const sections = [
 type HomeSection = 'home' | 'payments' | 'operations';
 
 const conversations = ['Документы для банка', 'Прибыль по Петровой', 'Почему выросли расходы', 'Аналитика за квартал'];
+const ASSISTANT_REPLY_DELAY = 3000;
 
 // Учебные реквизиты для платежей из чата. Ассистент прототипа не обращается к справочнику.
 const demoChatRequisites = {
@@ -81,12 +80,12 @@ function NavIcon({ src }: { src: string }) {
   return <span className="new-home__nav-icon"><img src={src} alt="" /></span>;
 }
 
-function Menu({ onNewChat, onResumeChat, onSection, threadTitle, isChatOpen, section }: {
+function Menu({ onNewChat, onResumeChat, onSection, threads, activeThreadId, section }: {
   onNewChat: () => void;
-  onResumeChat: () => void;
+  onResumeChat: (threadId: string) => void;
   onSection: (section: HomeSection) => void;
-  threadTitle?: string;
-  isChatOpen: boolean;
+  threads: ChatThread[];
+  activeThreadId?: string;
   section: HomeSection;
 }) {
   return (
@@ -95,7 +94,6 @@ function Menu({ onNewChat, onResumeChat, onSection, threadTitle, isChatOpen, sec
         <button className="new-home__logo-button hoverOpacity" type="button" onClick={() => onSection('home')} aria-label="Точка Банк, на главную">
           <img src={logo} alt="" />
         </button>
-        <IconButton variant="transparent" className="new-home__collapse" ariaLabel="Свернуть меню" icon={<img src={sidebar} alt="" />} />
       </div>
       <nav className="new-home__menu-list" aria-label="Разделы банка">
         {sections.map((item) => 'page' in item ? (
@@ -107,15 +105,22 @@ function Menu({ onNewChat, onResumeChat, onSection, threadTitle, isChatOpen, sec
       </nav>
       <nav className="new-home__menu-list new-home__conversations" aria-label="Чаты">
         <button className="new-home__chat-nav ts-500-s hoverOpacity" type="button" onClick={onNewChat}>
-          <NavIcon src={compose} /> Новый чат
+          <NavIcon src={newChat} /> Новый чат
         </button>
-        {threadTitle && (
-          <button className="new-home__chat-nav new-home__thread ts-500-s hoverOpacity" type="button" onClick={onResumeChat}
-            aria-current={isChatOpen ? 'page' : undefined}>
-            <span>{threadTitle}</span>
-            {isChatOpen && <img src={threadMarker} alt="" />}
-          </button>
-        )}
+        {threads.map(({ id, turns, pending, pendingReplyId, hasUnreadReply }) => {
+          const recipient = turns.find((turn) => turn.draft)?.draft?.recipient ?? pending?.recipient;
+          const title = recipient ? `Оплата · ${recipient}` : turns[0].question;
+          const status = pendingReplyId ? 'Думаю...' : hasUnreadReply ? 'Новый ответ' : undefined;
+          return (
+            <button key={id} className="new-home__chat-nav new-home__thread ts-500-s hoverOpacity" type="button"
+              onClick={() => onResumeChat(id)} aria-current={id === activeThreadId ? 'page' : undefined}
+              aria-description={status}>
+              <span className="new-home__thread-title">{title}</span>
+              {pendingReplyId ? <span className="new-home__thread-spinner" aria-hidden="true" />
+                : hasUnreadReply && <span className="new-home__thread-unread" aria-hidden="true" />}
+            </button>
+          );
+        })}
         {conversations.map((title) => <Cell key={title} title={title} titleClassName="ts-500-s" className="hoverOpacity" />)}
       </nav>
       <div className="new-home__menu-footer">
@@ -134,7 +139,7 @@ function Menu({ onNewChat, onResumeChat, onSection, threadTitle, isChatOpen, sec
               <span className="ts-600-xxs">КВ</span>
             </span>
           )}
-          rightAccessory={<img src={isChatOpen ? chatProfileChevron : chevron} alt="" />}
+          rightAccessory={<img src={activeThreadId ? chatProfileChevron : chevron} alt="" />}
         >
           Колесников В.С., ИП
         </Button>
@@ -143,13 +148,13 @@ function Menu({ onNewChat, onResumeChat, onSection, threadTitle, isChatOpen, sec
   );
 }
 
-function Overview({ onSend, onPay }: { onSend: (text: string) => void; onPay: () => void }) {
+function Overview({ onSend, onPay, onOpenPayments }: { onSend: (text: string) => void; onPay: () => void; onOpenPayments: () => void }) {
   return (
     <header className="new-home__overview">
       <h1 className="ts-400-3xl">Над чем хотите поработать?</h1>
       <AssistantComposer onSend={onSend} />
       <div className="new-home__actions">
-        <PayMenu onSelect={onPay} />
+        <PayMenu onSelect={onPay} onOpenPayments={onOpenPayments} />
         {['Скачать выписку', 'Выставить счёт'].map((title) => (
           <Button key={title} variant="secondary" size="xs" isHugWidth>{title}</Button>
         ))}
@@ -274,15 +279,26 @@ function Signals({ payments, onOpenSign }: { payments: Payment[]; onOpenSign: ()
   );
 }
 
-interface ChatState {
-  isOpen: boolean;
+interface ChatThread {
+  id: string;
   turns: PaymentChatTurn[];
-  prepared: TransferRecord[];
   pending: Parameters<typeof resolvePaymentRequest>[1];
+  pendingReplyId?: string;
+  hasUnreadReply?: boolean;
+}
+
+interface ChatState {
+  activeThreadId?: string;
+  threads: ChatThread[];
+  prepared: TransferRecord[];
   nextId: number;
 }
 
-type ChatAction = { type: 'send'; text: string; sentAt: Date; paymentId: string } | { type: 'open' | 'close' | 'new' };
+type ChatAction =
+  | { type: 'send'; threadId: string; text: string; paymentId: string }
+  | { type: 'receive'; threadId: string; sentAt: Date; paymentId: string }
+  | { type: 'open'; threadId: string }
+  | { type: 'close' };
 
 function chatTransfer(draft: PaymentDraft, id: string, date: Date): TransferRecord {
   const requisites = /викториал/i.test(draft.recipient) ? {
@@ -296,22 +312,54 @@ function chatTransfer(draft: PaymentDraft, id: string, date: Date): TransferReco
 }
 
 function chatReducer(state: ChatState, action: ChatAction): ChatState {
-  if (action.type === 'new') return { ...state, isOpen: true, turns: [], pending: null };
-  if (action.type !== 'send') return { ...state, isOpen: action.type === 'open' };
+  if (action.type === 'close') return { ...state, activeThreadId: undefined };
+  if (action.type === 'open') {
+    return {
+      ...state,
+      activeThreadId: action.threadId,
+      threads: state.threads.map((thread) => thread.id === action.threadId && thread.hasUnreadReply
+        ? { ...thread, hasUnreadReply: false }
+        : thread),
+    };
+  }
 
-  const result = resolvePaymentRequest(action.text, state.pending, state.nextId);
+  const thread = state.threads.find(({ id }) => id === action.threadId);
+  if (action.type === 'send') {
+    if (thread?.pendingReplyId) return state;
+    const updatedThread: ChatThread = {
+      id: action.threadId,
+      pending: thread?.pending ?? null,
+      pendingReplyId: action.paymentId,
+      turns: [...(thread?.turns ?? []), { id: state.nextId, question: action.text }],
+    };
+    return {
+      ...state,
+      activeThreadId: action.threadId,
+      threads: [updatedThread, ...state.threads.filter(({ id }) => id !== action.threadId)],
+      nextId: state.nextId + 1,
+    };
+  }
+
+  if (!thread || thread.pendingReplyId !== action.paymentId) return state;
+  const lastTurn = thread.turns[thread.turns.length - 1];
+  const result = resolvePaymentRequest(lastTurn.question, thread.pending, lastTurn.id);
   const record = result.draft && chatTransfer(result.draft, action.paymentId, action.sentAt);
-  return {
-    isOpen: true,
+  const updatedThread: ChatThread = {
+    ...thread,
     pending: result.pending,
-    nextId: state.nextId + 1,
+    pendingReplyId: undefined,
+    hasUnreadReply: state.activeThreadId !== thread.id,
+    turns: [...thread.turns.slice(0, -1), { ...lastTurn, reply: result.text, draft: record }],
+  };
+  return {
+    ...state,
+    threads: state.threads.map((item) => item.id === thread.id ? updatedThread : item),
     prepared: record ? [record, ...state.prepared] : state.prepared,
-    turns: [...state.turns, { id: state.nextId, question: action.text, reply: result.text, draft: record }],
   };
 }
 
 export function HomePage() {
-  const [chatState, dispatch] = useReducer(chatReducer, { isOpen: false, turns: [], prepared: [], pending: null, nextId: 1 });
+  const [chatState, dispatch] = useReducer(chatReducer, { threads: [], prepared: [], nextId: 1 });
   const [isTransferOpen, setTransferOpen] = useState(false);
   const [section, setSection] = useState<HomeSection>('home');
   const [drawer, setDrawer] = useState<TransferRecord>();
@@ -326,15 +374,38 @@ export function HomePage() {
   const nextTransfer = useRef(1);
   const drawerTrigger = useRef<HTMLElement>(null);
   const signTrigger = useRef<HTMLButtonElement>(null);
-  const sendMessage = (text: string) => dispatch({ type: 'send', text, sentAt: new Date(), paymentId: `chat-${crypto.randomUUID()}` });
+  const replyTimers = useRef(new Set<number>());
+  const { threads, activeThreadId } = chatState;
+  const activeThread = threads.find(({ id }) => id === activeThreadId);
   const operations = useMemo(() => [
     ...transfers,
     ...chatState.prepared.map((record) => operationFromTransfer(record, paidIds.has(record.id) ? 'progress' : 'sign')),
   ], [chatState.prepared, paidIds, transfers]);
-  const recipient = chatState.turns.find((turn) => turn.draft)?.draft?.recipient ?? chatState.pending?.recipient;
-  const threadTitle = chatState.turns.length ? (recipient ? `Оплата · ${recipient}` : 'Подготовка платежа') : undefined;
-  const isHome = !chatState.isOpen && !isTransferOpen && section === 'home';
+  const isHome = !activeThreadId && !isTransferOpen && section === 'home';
   const pendingSignatures = [...demoSignPayments, ...operations].filter(({ id, status }) => status === 'sign' && !paidIds.has(id));
+
+  function sendMessage(threadId: string, text: string) {
+    const paymentId = `chat-${crypto.randomUUID()}`;
+    const sentAt = new Date();
+    dispatch({ type: 'send', threadId, text, paymentId });
+    const timer = window.setTimeout(() => {
+      replyTimers.current.delete(timer);
+      dispatch({ type: 'receive', threadId, paymentId, sentAt });
+    }, ASSISTANT_REPLY_DELAY);
+    replyTimers.current.add(timer);
+  }
+
+  function startChat(text: string) {
+    sendMessage(crypto.randomUUID(), text);
+    window.scrollTo(0, 0);
+  }
+
+  function openChat(threadId: string) {
+    setTransferOpen(false);
+    setSection('home');
+    dispatch({ type: 'open', threadId });
+    window.scrollTo(0, 0);
+  }
 
   function showSection(section: HomeSection, operationsTab = 0) {
     setTransferOpen(false);
@@ -348,6 +419,14 @@ export function HomePage() {
     setTransferOpen(true);
     window.scrollTo(0, 0);
   }
+
+  useEffect(() => {
+    const timers = replyTimers.current;
+    return () => {
+      for (const timer of timers) window.clearTimeout(timer);
+      timers.clear();
+    };
+  }, []);
 
   useEffect(() => {
     if (!notice) return;
@@ -397,16 +476,17 @@ export function HomePage() {
   }
 
   return (
-    <div className={`new-home new-home--${isTransferOpen ? 'transfer' : chatState.isOpen ? 'assistant' : section}`}>
-      <Menu threadTitle={threadTitle} isChatOpen={chatState.isOpen} section={section} onSection={showSection}
-        onNewChat={() => { setTransferOpen(false); setSection('home'); dispatch({ type: 'new' }); window.scrollTo(0, 0); }}
-        onResumeChat={() => { setTransferOpen(false); setSection('home'); dispatch({ type: 'open' }); window.scrollTo(0, 0); }} />
+    <div className={`new-home new-home--${isTransferOpen ? 'transfer' : activeThreadId ? 'assistant' : section}`}>
+      <Menu threads={threads} activeThreadId={activeThreadId} section={section} onSection={showSection}
+        onNewChat={() => openChat(crypto.randomUUID())} onResumeChat={openChat} />
       <main className="new-home__main">
         {isTransferOpen ? (
           <TransferForm onBack={() => showSection(section)} backLabel={section === 'payments' ? 'Назад в платежи' : undefined}
             onSign={(transfer) => prepareTransfer(transfer, true)} onSave={(transfer) => prepareTransfer(transfer, false)} />
-        ) : chatState.isOpen ? (
-          <PaymentChat turns={chatState.turns} onSend={sendMessage} onClose={() => dispatch({ type: 'close' })}
+        ) : activeThreadId ? (
+          <PaymentChat key={activeThreadId} turns={activeThread?.turns ?? []} isThinking={!!activeThread?.pendingReplyId}
+            onSend={(text) => sendMessage(activeThreadId, text)}
+            onClose={() => dispatch({ type: 'close' })}
             onOpenPayment={openDrawer} paidIds={paidIds} />
         ) : section === 'payments' ? (
           <PaymentsHub onPayByRequisites={openTransfer} />
@@ -417,7 +497,7 @@ export function HomePage() {
           </Suspense>
         ) : (
           <>
-            <Overview onSend={sendMessage} onPay={openTransfer} />
+            <Overview onSend={startChat} onPay={openTransfer} onOpenPayments={() => showSection('payments')} />
             <div className="new-home__widget-section">
               <WidgetGrid />
               <Button variant="secondary" size="s" isHugWidth className="new-home__add-widget" leftAccessory={<img src={addWidget} alt="" />}>

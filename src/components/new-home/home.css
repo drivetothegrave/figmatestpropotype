@@ -23,16 +23,6 @@
 
 .new-home__menu-head {
   display: flex;
-  justify-content: space-between;
-}
-
-.new-home__collapse.icon-button {
-  --icon-button-size: var(--spacing-6x);
-  --icon-button-radius: var(--rounding-1x);
-}
-
-.new-home__collapse {
-  opacity: 0.4;
 }
 
 .new-home__menu-list,
@@ -53,11 +43,6 @@
   place-items: center;
   width: var(--spacing-6x);
   height: var(--spacing-6x);
-}
-
-.new-home__conversations {
-  padding-top: var(--spacing-8x);
-  border-top: 1px solid var(--container-transparent-2);
 }
 
 .new-home__menu-footer {
@@ -403,8 +388,7 @@
   }
 
   .new-home__conversations,
-  .new-home__menu-footer,
-  .new-home__collapse.icon-button {
+  .new-home__menu-footer {
     display: none;
   }
 

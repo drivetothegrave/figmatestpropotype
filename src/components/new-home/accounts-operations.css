@@ -1,4 +1,5 @@
 .new-home.new-home--operations {
+  --sign-footer-height: calc(var(--spacing-12x) + 2 * var(--spacing-3x));
   grid-template-columns: 260px minmax(0, 1fr);
 }
 
@@ -7,9 +8,15 @@
   padding-block: var(--spacing-16x);
 }
 
+.new-home--operations .new-home__main:has(.sign-list__footer) {
+  padding-block-end: var(--sign-footer-height);
+}
+
 .accounts-operations {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--spacing-16x);
+  container-type: inline-size;
 }
 
 .accounts-operations__tabs > .tabs-carousel__bar {
@@ -23,6 +30,12 @@
 
 .accounts-operations__tabs .tabs-carousel__tab:not(.is-active):hover {
   opacity: 0.5;
+}
+
+.accounts-operations__tabs .tabs-carousel__tab-badge--2xl {
+  display: flex;
+  align-self: center;
+  padding-top: 0;
 }
 
 .accounts-operations__cards {
@@ -74,6 +87,13 @@
   box-shadow: none;
 }
 
+.accounts-operations .sign-list__footer {
+  position: fixed;
+  bottom: 0;
+  z-index: 2;
+  width: calc(100cqi + 2 * var(--spacing-5x));
+}
+
 .accounts-operations .history-card__filters {
   flex-wrap: wrap;
 }
@@ -88,8 +108,8 @@
 }
 
 .accounts-operations .history-card__filters .filters-button {
-  --icon-button-radius: var(--rounding-2x);
   --button-bg-hovered: var(--button-bg);
+  border-radius: var(--rounding-2-5x);
 }
 
 .accounts-operations .history-card__filters .filters-button:hover {
@@ -104,28 +124,48 @@
   flex-basis: var(--spacing-30x);
 }
 
-.accounts-operations .payment-row:hover,
-.accounts-operations .payment-row:focus-within,
-.accounts-operations .payment-row.is-selected {
+.accounts-operations .payment-row {
+  border-radius: var(--rounding-3x);
+}
+
+.accounts-operations .payment-row.is-selected:not(:hover, :focus-within) {
   background: transparent;
 }
 
-.accounts-operations .payment-row > :not(.payment-row__actions) {
-  transition: opacity 0.15s ease;
-}
-
-.accounts-operations .payment-row:hover > :not(.payment-row__actions, .payment-row__leading, .payment-table-row__leading) {
-  opacity: 0.5;
+.accounts-operations .payment-row__data > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .accounts-operations .payment-row__actions {
-  max-width: 100%;
-  background: var(--page-primary);
+  align-self: center;
+  flex: none;
+  padding: 0;
+  background: transparent;
+}
+
+.accounts-operations .payment-row:is(:hover, :focus-within) > .payment-row__actions {
+  position: relative;
+}
+
+.accounts-operations .payment-row:is(:hover, :focus-within) > :is(.avatar, .operations-bank, .payment-table-row__time) {
+  display: none;
+}
+
+.accounts-operations .payment-table-row:is(:hover, :focus-within) .payment-table-row__counterparty {
+  flex: 1.5 1 0;
+}
+
+.accounts-operations .payment-table-row:is(:hover, :focus-within) .payment-table-row__purpose {
+  flex: 1 1 0;
 }
 
 .accounts-operations .payment-row__actions .icon-button {
   --icon-button-size: var(--spacing-8x);
   --button-bg-hovered: transparent;
+  width: clamp(var(--spacing-8x), 7.5cqi, calc(var(--spacing-14x) - var(--spacing-0-5x)));
 }
 
 .accounts-operations .payment-row__actions .icon-button:hover {
@@ -203,8 +243,25 @@
   border-top: 1px solid var(--container-transparent-2);
 }
 
+@container (max-width: 480px) {
+  .accounts-operations .payment-row:is(:hover, :focus-within) {
+    flex-wrap: wrap;
+  }
+
+  .accounts-operations .payment-row:is(:hover, :focus-within) > .payment-row__actions {
+    flex-basis: 100%;
+    justify-content: flex-end;
+  }
+}
+
 @media (max-width: 1279px) {
   .new-home.new-home--operations { grid-template-columns: 220px minmax(0, 1fr); }
+}
+
+@media (max-width: 767px) {
+  .new-home--operations:has(.sign-list__footer) .new-home__chat {
+    bottom: calc(var(--sign-footer-height) + var(--spacing-4x));
+  }
 }
 
 @media (max-width: 699px) {

@@ -11,15 +11,16 @@ import './payment-chat.css';
 export interface PaymentChatTurn {
   id: number;
   question: string;
-  reply: string;
+  reply?: string;
   draft?: TransferRecord;
 }
 
 const paymentDate = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' });
 const paymentTime = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' });
 
-export function PaymentChat({ turns, onSend, onClose, onOpenPayment, paidIds }: {
+export function PaymentChat({ turns, isThinking, onSend, onClose, onOpenPayment, paidIds }: {
   turns: PaymentChatTurn[];
+  isThinking: boolean;
   onSend: (text: string) => void;
   onClose: () => void;
   onOpenPayment: (draft: TransferRecord, trigger: HTMLButtonElement) => void;
@@ -46,7 +47,7 @@ export function PaymentChat({ turns, onSend, onClose, onOpenPayment, paidIds }: 
         {turns.map(({ id, question, reply, draft }) => (
           <div key={id} className="payment-chat__turn">
             <p className="payment-chat__question ts-400-m">{question}</p>
-            <div className="payment-chat__reply">
+            {reply && <div className="payment-chat__reply">
               <p className="ts-400-m">{reply}</p>
               {draft && (
                 <button type="button" className="payment-chat__card" aria-label={`Открыть платёж № ${draft.number}`} onClick={(event) => {
@@ -64,12 +65,13 @@ export function PaymentChat({ turns, onSend, onClose, onOpenPayment, paidIds }: 
                   <img src={paymentReady} alt="" />
                 </button>
               )}
-            </div>
+            </div>}
           </div>
         ))}
+        {isThinking && <p className="ts-400-s new-home__muted">Думаю...</p>}
         <div ref={bottom} />
       </div>
-      <div className="payment-chat__composer"><AssistantComposer onSend={onSend} /></div>
+      <div className="payment-chat__composer"><AssistantComposer onSend={onSend} autoFocus isSendDisabled={isThinking} /></div>
     </section>
   );
 }

@@ -293,6 +293,11 @@ button {
   max-width: 100%;
 }
 
+.payment-row .comment-tag--list {
+  --tag-surface-color: var(--container-transparent-1);
+  --tag-text-color: var(--primitive-primary);
+}
+
 .comment-tag .tag__label {
   overflow: hidden;
   text-overflow: ellipsis;

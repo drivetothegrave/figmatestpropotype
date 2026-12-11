@@ -15,10 +15,29 @@
   width: 100%;
 }
 
-.new-home__thread span {
+.new-home__thread-title {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.new-home__thread-spinner,
+.new-home__thread-unread {
+  flex: none;
+  background: var(--primitive-brand);
+}
+
+.new-home__thread-spinner {
+  width: var(--icon-size-xs);
+  height: var(--icon-size-xs);
+  mask: url('../../assets/home/thread-marker.svg') center / contain no-repeat;
+  animation: ds-spinner-spin 0.75s linear infinite;
+}
+
+.new-home__thread-unread {
+  width: var(--spacing-2x);
+  height: var(--spacing-2x);
+  border-radius: var(--rounding-pill);
 }
 
 .new-home.new-home--assistant {

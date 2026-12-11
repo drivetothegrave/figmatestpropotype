@@ -52,11 +52,12 @@
   height: auto;
 }
 
-.balance-breakdown__divider {
-  border-top: 1px solid var(--container-transparent-2);
+.balance-breakdown__summary {
+  display: grid;
+  gap: var(--spacing-3x);
 }
 
-.balance-breakdown__summary {
+.balance-breakdown__summary .ds-cell {
   min-height: var(--spacing-5x);
 }
 

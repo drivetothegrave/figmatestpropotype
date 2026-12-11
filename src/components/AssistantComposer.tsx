@@ -9,6 +9,7 @@ interface AssistantComposerProps {
   onSend: (text: string) => void;
   placeholder?: string;
   isPlaceholderSendable?: boolean;
+  isSendDisabled?: boolean;
   autoFocus?: boolean;
 }
 
@@ -16,6 +17,7 @@ export function AssistantComposer({
   onSend,
   placeholder = 'Спросите или поручите',
   isPlaceholderSendable = false,
+  isSendDisabled = false,
   autoFocus = false,
 }: AssistantComposerProps) {
   const [value, setValue] = useState('');
@@ -28,6 +30,7 @@ export function AssistantComposer({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isSendDisabled) return;
     const message = text || (isPlaceholderSendable ? placeholder : '');
     if (!message) return;
 
@@ -48,7 +51,7 @@ export function AssistantComposer({
       <TextArea label={placeholder} placeholder={placeholder} value={value} onChange={setValue} />
       {text ? (
         <IconButton className="assistant-composer__send" type="submit" size="xs" variant="transparent"
-          ariaLabel="Отправить сообщение" icon={<ArrowUpCircle />} />
+          ariaLabel="Отправить сообщение" isDisabled={isSendDisabled} icon={<ArrowUpCircle />} />
       ) : (
         <IconButton className="assistant-composer__mic" size="xs" variant="transparent"
           ariaLabel="Микрофон" icon={<Microphone />} />

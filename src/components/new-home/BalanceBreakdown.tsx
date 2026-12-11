@@ -55,7 +55,7 @@ export function BalanceBreakdown() {
           const isMouseClick = event.nativeEvent instanceof PointerEvent && event.nativeEvent.pointerType === 'mouse';
           setIsOpen((open) => isMouseClick || !open);
         }}>
-        <span className="ts-500-xl">{formatRub(total - pending - blocked)}</span>
+        <span className="ts-500-l">{formatRub(total - pending - blocked)}</span>
         <span className="ts-400-s balance-breakdown__label">Доступный остаток</span>
       </button>
       <div className="balance-breakdown__popup" id={panelId} hidden={!isOpen}>
@@ -65,13 +65,14 @@ export function BalanceBreakdown() {
               leftAccessory={<span aria-hidden="true"><Avatar size={24} shape="circle" imageUrl={russia} /></span>}
               rightAccessory={<span className="ts-500-s balance-breakdown__amount">{formatRub(balance)}</span>} />
           ))}
-          <div className="balance-breakdown__divider" aria-hidden="true" />
-          {summary.map(({ label, amount, isBlocked }) => (
-            <Cell key={label} className="balance-breakdown__summary" title={label} titleClassName="ts-400-s"
-              rightAccessory={<span className={`ts-500-s balance-breakdown__amount${isBlocked ? ' balance-breakdown__amount--blocked' : ''}`}>
-                {formatRub(amount)}
-              </span>} />
-          ))}
+          <div className="balance-breakdown__summary">
+            {summary.map(({ label, amount, isBlocked }) => (
+              <Cell key={label} title={label} titleClassName="ts-400-s"
+                rightAccessory={<span className={`ts-500-s balance-breakdown__amount${isBlocked ? ' balance-breakdown__amount--blocked' : ''}`}>
+                  {formatRub(amount)}
+                </span>} />
+            ))}
+          </div>
           <p className="ts-400-xs balance-breakdown__updated">Обновлено 3 минуты назад</p>
         </div>
       </div>
