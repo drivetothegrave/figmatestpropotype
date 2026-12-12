@@ -160,6 +160,31 @@
   box-shadow: none;
 }
 
+.revenue-widget__content {
+  display: grid;
+  gap: var(--spacing-4x);
+}
+
+.revenue-widget__channels {
+  display: grid;
+  gap: var(--spacing-2-5x);
+}
+
+.revenue-widget__channels .ds-cell__right-accessory {
+  height: auto;
+}
+
+.revenue-widget__source {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3x);
+}
+
+.revenue-widget__amount {
+  color: var(--primitive-primary);
+  white-space: nowrap;
+}
+
 .new-home__widget .widget-title {
   padding-bottom: 0;
 }
@@ -189,7 +214,7 @@
 
 .new-home__forecast {
   position: relative;
-  height: calc(var(--spacing-16x) + var(--spacing-2-5x));
+  height: 43px;
   overflow: hidden;
 }
 
@@ -199,12 +224,18 @@
   translate: 0 -50%;
 }
 
-.new-home__forecast-line {
+.new-home__widgets--with-revenue .new-home__forecast {
+  height: 49px;
+}
+
+.new-home__forecast .new-home__forecast-line {
+  top: 52.3%;
   left: 0;
   max-width: 100%;
 }
 
-.new-home__forecast-dashes {
+.new-home__forecast .new-home__forecast-dashes {
+  top: 54.1%;
   left: calc(50% - var(--spacing-0-5x) / 4);
   max-width: 50%;
 }
@@ -228,7 +259,11 @@
   display: flex;
   align-items: end;
   gap: clamp(0px, calc((100% - 17 * var(--spacing-0-5x)) / 16), var(--spacing-1-5x));
-  height: calc(var(--spacing-24x) + var(--spacing-2x) + var(--spacing-0-5x) / 2);
+  height: calc(var(--spacing-16x) - var(--spacing-1x));
+}
+
+.new-home__analytics-column--expense .new-home__bars {
+  height: calc(var(--spacing-16x) - var(--spacing-1x) + var(--spacing-0-5x) / 2);
 }
 
 .new-home__bars span {
@@ -251,8 +286,7 @@
   color: var(--primitive-error);
 }
 
-.new-home__details,
-.new-home__limit {
+.new-home__details {
   display: grid;
   gap: var(--spacing-2-5x);
 }
@@ -261,15 +295,6 @@
   height: auto;
   color: var(--primitive-primary);
   white-space: nowrap;
-}
-
-.new-home__limit .ds-linear-progress {
-  height: var(--spacing-0-5x);
-  margin-bottom: var(--spacing-0-5x);
-}
-
-.new-home__limit:not(:last-child) .ds-linear-progress {
-  margin-bottom: var(--spacing-1x);
 }
 
 .new-home__aside {

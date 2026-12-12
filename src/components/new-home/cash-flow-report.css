@@ -1,0 +1,198 @@
+.cash-flow,
+.cash-flow__chart,
+.cash-flow__explanation {
+  display: grid;
+  gap: var(--spacing-4x);
+  min-width: 0;
+}
+
+.cash-flow__panel {
+  min-width: 0;
+  margin: 0;
+  padding: var(--spacing-5x);
+  border-radius: var(--rounding-6x);
+  background: color-mix(in srgb, var(--container-transparent-1) 60%, transparent);
+}
+
+.cash-flow__legend,
+.cash-flow__month-summary,
+.cash-flow__chart-title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2x) var(--spacing-4x);
+}
+
+.cash-flow__chart-title {
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.cash-flow__bridge {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--spacing-3x);
+}
+
+.cash-flow__bridge dd {
+  margin: var(--spacing-1x) 0 0;
+}
+
+.cash-flow__bridge > :last-child dd {
+  color: var(--primitive-error);
+}
+
+.cash-flow__legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-1-5x);
+}
+
+.cash-flow__line-key,
+.cash-flow__bar-key {
+  width: var(--spacing-3x);
+  border-radius: var(--rounding-pill);
+  background: var(--primitive-brand);
+}
+
+.cash-flow__line-key {
+  height: var(--spacing-0-5x);
+}
+
+.cash-flow__bar-key {
+  height: var(--spacing-1-5x);
+  background: var(--bg-brand-3);
+}
+
+.cash-flow__graph {
+  display: grid;
+  grid-template-columns: var(--spacing-8x) minmax(0, 1fr);
+  height: calc(var(--spacing-40x) + var(--spacing-5x));
+}
+
+.cash-flow__graph svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cash-flow__axis {
+  position: relative;
+}
+
+.cash-flow__axis span {
+  position: absolute;
+  translate: 0 -50%;
+}
+
+.cash-flow__gridline,
+.cash-flow__zero {
+  stroke: var(--container-transparent-2);
+}
+
+.cash-flow__zero {
+  stroke: var(--translucent-primitives-neutral-3);
+}
+
+.cash-flow__bar {
+  fill: var(--bg-brand-3);
+}
+
+.cash-flow__bar--negative {
+  fill: var(--bg-error-3);
+}
+
+.cash-flow__bar.is-active {
+  stroke: var(--primitive-brand);
+}
+
+.cash-flow__bar--negative.is-active {
+  stroke: var(--primitive-error);
+}
+
+.cash-flow__profit-line {
+  fill: none;
+  stroke: var(--primitive-brand);
+  stroke-width: var(--spacing-0-5x);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cash-flow__point {
+  fill: var(--primitive-brand);
+}
+
+.cash-flow__months {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin-inline-start: var(--spacing-8x);
+}
+
+.cash-flow__months button {
+  min-width: 0;
+  padding: var(--spacing-1x) 0;
+  border: 0;
+  border-radius: var(--rounding-2x);
+  background: transparent;
+  color: var(--primitive-secondary);
+  cursor: pointer;
+}
+
+.cash-flow__months button[aria-pressed="true"] {
+  background: var(--bg-brand-1);
+  color: var(--primitive-brand);
+}
+
+.cash-flow__month-summary {
+  padding-top: var(--spacing-3x);
+  border-top: 1px solid var(--container-transparent-2);
+}
+
+.cash-flow__table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+}
+
+.cash-flow__table caption {
+  margin-bottom: var(--spacing-3x);
+  text-align: start;
+}
+
+.cash-flow__table :is(th, td) {
+  padding-block: var(--spacing-2-5x);
+  border-bottom: 1px solid var(--container-transparent-2);
+  font-weight: inherit;
+  vertical-align: top;
+  text-align: start;
+}
+
+.cash-flow__table :is(th, td):not(:first-child) {
+  padding-inline-start: var(--spacing-3x);
+  text-align: end;
+}
+
+.cash-flow__table td {
+  white-space: nowrap;
+}
+
+.cash-flow__table :is(thead, tbody, tfoot):last-child tr:last-child > * {
+  border-bottom: 0;
+}
+
+@media (max-width: 479px) {
+  .cash-flow__bridge {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cash-flow__panel {
+    padding: var(--spacing-3x);
+  }
+
+  .cash-flow__table :is(th, td):not(:first-child) {
+    padding-inline-start: var(--spacing-2x);
+  }
+
+  .cash-flow__table td {
+    white-space: normal;
+  }
+}

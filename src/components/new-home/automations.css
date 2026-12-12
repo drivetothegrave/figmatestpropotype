@@ -1,0 +1,116 @@
+.new-home.new-home--automations {
+  grid-template-columns: 260px minmax(0, 1fr);
+}
+
+.new-home--automations .new-home__main {
+  padding-block-start: var(--spacing-16x);
+}
+
+.new-home__automation-unread {
+  margin-inline: auto var(--spacing-2x);
+}
+
+.new-home__automation-icon {
+  color: var(--primitive-neutral-4);
+}
+
+.automations,
+.automations__list,
+.automations__details {
+  display: grid;
+  gap: var(--spacing-4x);
+}
+
+.automations {
+  gap: var(--spacing-8x);
+}
+
+.automations__heading,
+.automation-card__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-4x);
+}
+
+.automations__heading {
+  flex-wrap: wrap;
+}
+
+.automations__heading h1,
+.automations__details p {
+  margin: 0;
+}
+
+.automation-card {
+  position: relative;
+  display: grid;
+  gap: var(--spacing-4x);
+  min-width: 0;
+  padding: var(--spacing-5x);
+  border-radius: var(--rounding-6x);
+  background: color-mix(in srgb, var(--container-transparent-1) 60%, transparent);
+  overflow-wrap: anywhere;
+}
+
+.automation-card--interactive:hover {
+  opacity: 0.65;
+}
+
+.automation-card__open {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.automation-card__status {
+  padding: var(--spacing-0-5x) var(--spacing-1x);
+  border-radius: var(--rounding-1x);
+  background: var(--container-transparent-1);
+  color: var(--primitive-secondary);
+  white-space: nowrap;
+}
+
+.automation-card__status--active,
+.automations__drawer-status.tag {
+  background: var(--bg-brand-1);
+  color: var(--primitive-brand);
+}
+
+.automation-card .ds-linear-progress {
+  margin-top: calc(-1 * var(--spacing-1-5x));
+}
+
+.automation-card p {
+  margin: 0;
+}
+
+.automation-card__row > :last-child {
+  flex: none;
+}
+
+.automations__conditions {
+  display: grid;
+  gap: var(--spacing-4x);
+  margin: 0;
+}
+
+.automations__conditions dd {
+  margin: var(--spacing-1x) 0 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1279px) {
+  .new-home.new-home--automations {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 699px) {
+  .new-home--automations .new-home__main {
+    padding-block-start: var(--spacing-8x);
+  }
+}

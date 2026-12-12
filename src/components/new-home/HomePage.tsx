@@ -1,4 +1,5 @@
-import { Badge, Button, Cell, Drawer, DrawerHeader, IconButton, LinearProgress, Widget } from '@pluginwoman/t-ds';
+import { Badge, Button, Cell, Drawer, DrawerHeader, IconButton, Widget } from '@pluginwoman/t-ds';
+import { ArrowsRotationRight } from '@pluginwoman/t-ds/icons/32/Stroked';
 import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import accounts from '../../assets/home/accounts.svg';
@@ -11,6 +12,9 @@ import newChat from '../../assets/home/new-chat.svg';
 import forecastDashes from '../../assets/home/forecast-dashes.svg';
 import forecastLine from '../../assets/home/forecast-line.svg';
 import forecastRule from '../../assets/home/forecast-rule.svg';
+import pinnedForecastDashes from '../../assets/home/forecast-pinned-dashes.svg';
+import pinnedForecastLine from '../../assets/home/forecast-pinned-line.svg';
+import pinnedForecastRule from '../../assets/home/forecast-pinned-rule.svg';
 import gift from '../../assets/home/gift.svg';
 import logo from '../../assets/home/logo.svg';
 import more from '../../assets/home/more.svg';
@@ -19,9 +23,10 @@ import payments from '../../assets/home/payments.svg';
 import services from '../../assets/home/services.svg';
 import settings from '../../assets/home/settings.svg';
 import statusGreen from '../../assets/home/status-green.svg';
-import statusGrey from '../../assets/home/status-grey.svg';
-import statusYellow from '../../assets/home/status-yellow.svg';
 import { AssistantComposer } from '../AssistantComposer';
+import { Automations } from './Automations';
+import { automationQuestion, resolveAutomationRequest } from './automationRequest';
+import type { AutomationDraft, AutomationRule } from './automationRequest';
 import { BalanceBreakdown } from './BalanceBreakdown';
 import { CollectionOrderDrawer } from './CollectionOrder';
 import { operationFromTransfer } from './operationFromTransfer';
@@ -33,16 +38,22 @@ import { getAvailableBalance } from './accountsData';
 import type { AvailableBalance } from './accountsData';
 import { resolveBalanceRequest } from './balanceRequest';
 import { resolveIncomingRequest } from './incomingRequest';
-import { resolveRiskRequest, riskChatId, riskChatTitle, riskOverview, riskSignal } from './riskRequest';
+import { resolveRiskRequest, riskChatTitle, riskQuestion, riskSignal } from './riskRequest';
 import { CommentModal } from '../CommentModal';
 import { PaymentDrawer } from '../PaymentDrawer';
 import { OPERATIONS_PAYMENTS } from './operationsData';
 import { PaymentChat } from './PaymentChat';
+import { resolveCashFlowRequest } from './cashFlowAnalysis';
+import { incomingQuestion, resolveSigningRequest, resolveWarehouseRequest, warehouseTitle } from './chatTasks';
+import { WarehouseStock } from './WarehouseStock';
+import { RevenueWidgetContent } from './RevenueWidgetContent';
+import { newRevenueWidgetRequest, revenueWidgetTitle, resolveRevenueWidgetRequest } from './revenueWidget';
+import type { RevenueWidgetRule } from './revenueWidget';
 import { PaymentsHub } from './PaymentsHub';
 import type { PaymentChatTurn } from './PaymentChat';
 import { resolvePaymentRequest } from './paymentRequest';
 import type { PaymentDraft } from './paymentRequest';
-import { collectionOrder, resolveTaxBlockRequest, taxBlockChatId, taxBlockOverview, taxBlockSignal } from './taxBlockRequest';
+import { collectionOrder, resolveTaxBlockRequest, taxBlockChatTitle, taxBlockQuestion, taxBlockSignal } from './taxBlockRequest';
 import type { TaxBlockStatus } from './taxBlockRequest';
 import { TransferForm } from './TransferForm';
 import type { Transfer } from './TransferForm';
@@ -59,7 +70,7 @@ const sections = [
   { title: 'Сервисы', icon: services },
 ] as const;
 
-type HomeSection = 'home' | 'payments' | 'operations';
+type HomeSection = 'home' | 'payments' | 'operations' | 'automations';
 
 const conversations = ['Документы для банка', 'Прибыль по Петровой', 'Почему выросли расходы', 'Аналитика за квартал'];
 const ASSISTANT_REPLY_DELAY = 3000;
@@ -79,25 +90,24 @@ const utilities = [
 
 const processingFilters = { direction: 'out', status: { value: 'progress', label: STATUS_LABEL.progress }, rublesOnly: true } satisfies FilterState;
 
-const limits = [
-  { title: 'Перевести физлицам', amount: '400 000', remaining: 70, color: 'var(--primitive-success)' },
-  { title: 'Снять наличных', amount: '50 000', remaining: 20, color: 'var(--primitive-warning)' },
-  { title: 'Пополнить счёт', amount: '100 000', remaining: 90, color: 'var(--primitive-success)' },
-];
-
-const dailyBars = [45, 60, 34, 74, 45, 60, 105, 45, 60, 82, 60, 60, 45, 60, 82, 60, 60];
+const analyticsBars = {
+  income: [26, 34, 19, 42, 26, 34, 60, 26, 34, 47, 34, 34, 26, 34, 47, 34, 34],
+  expense: [26, 35, 20, 43, 26, 35, 61, 26, 35, 48, 35, 35, 26, 35, 48, 35, 35],
+};
 
 function NavIcon({ src }: { src: string }) {
   return <span className="new-home__nav-icon"><img src={src} alt="" /></span>;
 }
 
-function Menu({ onNewChat, onResumeChat, onSection, threads, activeThreadId, section }: {
+function Menu({ onNewChat, onResumeChat, onSection, threads, activeThreadId, section, showAutomations, hasNewAutomation }: {
   onNewChat: () => void;
   onResumeChat: (threadId: string) => void;
   onSection: (section: HomeSection) => void;
   threads: ChatThread[];
   activeThreadId?: string;
   section: HomeSection;
+  showAutomations: boolean;
+  hasNewAutomation: boolean;
 }) {
   return (
     <aside className="new-home__menu">
@@ -113,6 +123,15 @@ function Menu({ onNewChat, onResumeChat, onSection, threads, activeThreadId, sec
             <NavIcon src={item.icon} />{item.title}
           </button>
         ) : <Cell key={item.title} title={item.title} titleClassName="ts-500-s" leftAccessory={<NavIcon src={item.icon} />} />)}
+        {showAutomations && (
+          <button type="button" className="new-home__section-button new-home__chat-nav ts-500-s"
+            aria-current={section === 'automations' && !activeThreadId ? 'page' : undefined}
+            aria-description={hasNewAutomation ? 'Есть новые правила' : undefined} onClick={() => onSection('automations')}>
+            <span className="new-home__nav-icon new-home__automation-icon"><ArrowsRotationRight width={24} height={24} fill="currentColor" /></span>
+            Автоматизации
+            {hasNewAutomation && <span className="new-home__thread-unread new-home__automation-unread" aria-hidden="true" />}
+          </button>
+        )}
       </nav>
       <nav className="new-home__menu-list new-home__conversations" aria-label="Чаты">
         <button className="new-home__chat-nav ts-500-s hoverOpacity" type="button" onClick={onNewChat}>
@@ -177,12 +196,10 @@ function Overview({ onSend, onPay, onOpenPayments }: { onSend: (text: string) =>
   );
 }
 
-const taxWidgetTitleId = 'home-tax-widget-title';
-
-function HomeWidget({ title, titleId, children }: { title: string; titleId?: string; children: ReactNode }) {
+function HomeWidget({ title, children }: { title: string; children: ReactNode }) {
   return (
     <Widget
-      title={<span id={titleId} tabIndex={titleId ? -1 : undefined} className="ts-500-s">{title}</span>}
+      title={<span className="ts-500-s">{title}</span>}
       variant="filled"
       hasChevron={false}
       hasRightAccessory={false}
@@ -204,11 +221,17 @@ function DetailRow({ title, value, status }: { title: string; value?: string; st
   );
 }
 
-function AnalyticsColumn({ title, amount, tone }: { title: string; amount: string; tone: 'income' | 'expense' }) {
+function AnalyticsColumn({ title, amount, tone }: {
+  title: string;
+  amount: string;
+  tone: 'income' | 'expense';
+}) {
+  const bars = analyticsBars[tone];
+  const maxHeight = Math.max(...bars);
   return (
     <div className={`new-home__analytics-column new-home__analytics-column--${tone}`}>
       <div className="new-home__bars" aria-hidden="true">
-        {dailyBars.map((height, index) => <span key={index} style={{ height: `${height / 105 * 100}%` }} />)}
+        {bars.map((height, index) => <span key={index} style={{ height: `${height / maxHeight * 100}%` }} />)}
       </div>
       <div>
         <p className="ts-500-l">{amount}</p>
@@ -218,17 +241,22 @@ function AnalyticsColumn({ title, amount, tone }: { title: string; amount: strin
   );
 }
 
-function WidgetGrid() {
+function WidgetGrid({ revenueRule }: { revenueRule?: RevenueWidgetRule }) {
   return (
-    <div className="new-home__widgets">
+    <div className={revenueRule ? 'new-home__widgets new-home__widgets--with-revenue' : 'new-home__widgets'}>
+      {revenueRule && (
+        <HomeWidget title={revenueWidgetTitle}>
+          <RevenueWidgetContent rule={revenueRule} />
+        </HomeWidget>
+      )}
       <HomeWidget title="Прогноз остатка">
         <p className="ts-500-l">3 422 785,37 ₽</p>
         <div className="new-home__forecast" aria-hidden="true">
-          <img className="new-home__forecast-line" src={forecastLine} alt="" />
-          <img className="new-home__forecast-dashes" src={forecastDashes} alt="" />
-          <img className="new-home__forecast-rule" src={forecastRule} alt="" />
+          <img className="new-home__forecast-line" src={revenueRule ? pinnedForecastLine : forecastLine} alt="" />
+          <img className="new-home__forecast-dashes" src={revenueRule ? pinnedForecastDashes : forecastDashes} alt="" />
+          <img className="new-home__forecast-rule" src={revenueRule ? pinnedForecastRule : forecastRule} alt="" />
         </div>
-        <p className="ts-400-xs new-home__muted">Остаток через 30 дней, если всё пойдет как обычно</p>
+        <p className="ts-400-xs new-home__muted">Остаток через 30 дней, если всё будет как обычно</p>
       </HomeWidget>
       <HomeWidget title="Аналитика в сентябре">
         <div className="new-home__analytics">
@@ -244,41 +272,19 @@ function WidgetGrid() {
           ))}
         </div>
       </HomeWidget>
-      <HomeWidget title="Остатки на складах">
-        <p className="ts-500-l">Хватит на 9 дней</p>
-        <div className="new-home__details">
-          <DetailRow title="Ozon" value="128" status={statusGreen} />
-          <DetailRow title="WB" value="86" status={statusYellow} />
-          <DetailRow title="В пути" value="240" status={statusGrey} />
-        </div>
-      </HomeWidget>
-      <HomeWidget title="Налоги УСН 6% за 2026" titleId={taxWidgetTitleId}>
-        <p className="ts-500-l">14 785,37 ₽</p>
-        <div className="new-home__details">
-          <DetailRow title="Уже заплатили" value="22 785,37 ₽" />
-          <DetailRow title="Осталось" value="722 785,37 ₽" />
-        </div>
-        <Button variant="secondary" size="xs" isHugWidth>Заплатить</Button>
-      </HomeWidget>
-      <HomeWidget title="Осталось лимита в сентябре">
-        {limits.map(({ title, amount, remaining, color }) => (
-          <div key={title} className="new-home__limit">
-            <Cell title={title} titleClassName="ts-400-s" titleColor="var(--primitive-secondary)"
-              className="new-home__detail" rightAccessory={<span className="ts-500-s">{amount} ₽</span>}
-            />
-            <LinearProgress value={remaining} progressColor={color} trackColor="var(--translucent-primitives-neutral-2)" ariaLabel={title} />
-          </div>
-        ))}
+      <HomeWidget title={warehouseTitle}>
+        <WarehouseStock />
       </HomeWidget>
     </div>
   );
 }
 
-function Signals({ balance, payments, onOpenSign, onOpenRisk, onOpenTaxBlock }: {
+function Signals({ balance, payments, onOpenSign, onOpenRisk, onOpenTax, onOpenTaxBlock }: {
   balance: AvailableBalance;
   payments: Payment[];
   onOpenSign: () => void;
   onOpenRisk: () => void;
+  onOpenTax: () => void;
   onOpenTaxBlock: () => void;
 }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -299,9 +305,7 @@ function Signals({ balance, payments, onOpenSign, onOpenRisk, onOpenTaxBlock }: 
     ] : []),
     <button key="tax" type="button" className="new-home__signal new-home__signal--brand ts-500-s hoverOpacity" onClick={() => {
       setIsOpen(false);
-      const title = document.getElementById(taxWidgetTitleId);
-      title?.scrollIntoView({ block: 'center' });
-      title?.focus({ preventScroll: true });
+      onOpenTax();
     }}>Заплатить налог за IV квартал</button>,
     <Cell key="acquiring" title="Загрузить документы для эквайринга" titleClassName="ts-500-s" className="new-home__signal new-home__signal--brand" />,
     <Cell key="card" title="Активировать карту" titleClassName="ts-500-s" className="new-home__signal new-home__signal--brand" />,
@@ -333,6 +337,7 @@ interface ChatThread {
   turns: PaymentChatTurn[];
   pending: Parameters<typeof resolvePaymentRequest>[1];
   requests: ChatRequest[];
+  automationDraft?: AutomationDraft;
   hasUnreadReply?: boolean;
 }
 
@@ -342,12 +347,18 @@ interface ChatState {
   prepared: TransferRecord[];
   nextId: number;
   taxBlockStatus: TaxBlockStatus;
+  pinnedRevenueRule?: RevenueWidgetRule;
+  automations: AutomationRule[];
+  hasNewAutomation?: boolean;
 }
 
 type ChatAction =
   | { type: 'send'; threadId: string; text: string; paymentId: string; sentAt: Date }
   | { type: 'receive'; threadId: string; paymentId: string; operations: Payment[] }
-  | { type: 'open'; threadId: string; initialReply?: Omit<PaymentChatTurn, 'id' | 'question'> }
+  | { type: 'open'; threadId: string }
+  | { type: 'pinRevenueWidget'; threadId: string; rule: RevenueWidgetRule }
+  | { type: 'viewAutomations' }
+  | { type: 'toggleAutomation'; id: number; enabled: boolean }
   | { type: 'payCollectionOrder' }
   | { type: 'close' };
 
@@ -373,19 +384,29 @@ function chatTransfer(draft: PaymentDraft, id: string, date: Date): TransferReco
 
 function chatReducer(state: ChatState, action: ChatAction): ChatState {
   if (action.type === 'close') return { ...state, activeThreadId: undefined };
+  if (action.type === 'viewAutomations') return { ...state, activeThreadId: undefined, hasNewAutomation: false };
+  if (action.type === 'toggleAutomation') {
+    return { ...state, automations: state.automations.map((rule) => rule.id === action.id ? { ...rule, enabled: action.enabled } : rule) };
+  }
   if (action.type === 'payCollectionOrder') {
     return state.taxBlockStatus === 'active' ? { ...state, taxBlockStatus: 'paid' } : state;
   }
   const thread = state.threads.find(({ id }) => id === action.threadId);
+  if (action.type === 'pinRevenueWidget') {
+    if (!thread) return state;
+    const reply = state.pinnedRevenueRule
+      ? 'Готово, обновил виджет «Выручка за сегодня» на главной.'
+      : 'Готово! Теперь виджет «Выручка за сегодня» отображается на главной.';
+    return {
+      ...state,
+      pinnedRevenueRule: action.rule,
+      nextId: state.nextId + 1,
+      threads: state.threads.map((item) => item.id === thread.id
+        ? { ...item, turns: [...thread.turns, { id: state.nextId, reply }] }
+        : item),
+    };
+  }
   if (action.type === 'open') {
-    if (!thread && action.initialReply) {
-      return {
-        ...state,
-        activeThreadId: action.threadId,
-        nextId: state.nextId + 1,
-        threads: [{ id: action.threadId, pending: null, requests: [], turns: [{ id: state.nextId, ...action.initialReply }] }, ...state.threads],
-      };
-    }
     return {
       ...state,
       activeThreadId: action.threadId,
@@ -399,6 +420,7 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
     const updatedThread: ChatThread = {
       id: action.threadId,
       pending: thread?.pending ?? null,
+      automationDraft: thread?.automationDraft,
       requests: [...(thread?.requests ?? []), { turnId: state.nextId, paymentId: action.paymentId, sentAt: action.sentAt }],
       turns: [...(thread?.turns ?? []), { id: state.nextId, question: action.text }],
     };
@@ -414,35 +436,67 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
   if (!thread || request?.paymentId !== action.paymentId) return state;
   const turn = thread.turns.find(({ id }) => id === request.turnId);
   if (!turn?.question) return state;
-  const hasRiskContext = thread.id === riskChatId || thread.turns.some(({ title }) => title === riskChatTitle);
+  const signalContext = thread.turns.reduce<string | undefined>((current, { title }) =>
+    title === riskChatTitle || title === taxBlockChatTitle ? title : current, undefined);
+  const hasRiskContext = signalContext === riskChatTitle;
   const riskReply = resolveRiskRequest(turn.question, action.operations, hasRiskContext);
-  const taxBlockReply = resolveTaxBlockRequest(turn.question, state.taxBlockStatus, thread.id === taxBlockChatId);
-  const incomingReply = riskReply || taxBlockReply ? undefined : resolveIncomingRequest(turn.question, action.operations);
-  const operationReply = riskReply ?? taxBlockReply ?? incomingReply
+  const taxBlockReply = resolveTaxBlockRequest(turn.question, state.taxBlockStatus, signalContext === taxBlockChatTitle);
+  const revenueRule = thread.turns.reduce<RevenueWidgetRule | undefined>(
+    (current, { revenueWidget }) => revenueWidget ?? current, undefined);
+  const revenueReply = resolveRevenueWidgetRequest(turn.question, revenueRule);
+  const cashFlowReply = resolveCashFlowRequest(turn.question, thread.turns.some(({ cashFlowSection }) => cashFlowSection === 'overview'));
+  const asksForSender = /^(?:проверь|проверить|найди|найти|покажи)\s+(?:(?:входящий\s+)?плат[её]ж|поступление)\s+от контрагента[.!?]*$/i.test(turn.question.trim())
+    || turn.question === incomingQuestion;
+  const lastReply = thread.turns.reduce<PaymentChatTurn | undefined>((last, item) =>
+    item.reply || item.draft || item.signingPaymentIds || item.showExampleRequests ? item : last, undefined);
+  const senderSearch = lastReply?.awaitingIncomingSender && !/[?]/.test(turn.question)
+    && /^(?:[«"]?(?:ооо|ип|ао)\s+.+|[«"]?ромашк[а-яё]*[»"]?(?=\s|[,.!]|$).*|[а-яёa-z0-9«»".-]+(?:,?\s+(?:ооо|ип|ао))?)$/i.test(turn.question.trim());
+  const operationReply = riskReply ?? taxBlockReply ?? cashFlowReply ?? revenueReply
+    ?? resolveSigningRequest(turn.question, action.operations) ?? resolveWarehouseRequest(turn.question)
+    ?? (asksForSender ? { reply: 'От кого ждёте платёж? Напишите название контрагента и, если нужно, период.', awaitingIncomingSender: true }
+      : resolveIncomingRequest(turn.question, action.operations))
     ?? resolveBalanceRequest(turn.question, getBalance(action.operations, state.taxBlockStatus));
-  const paymentReply = operationReply ? undefined : resolvePaymentRequest(turn.question, thread.pending, turn.id);
+  const senderReply = operationReply || !senderSearch ? undefined
+    : resolveIncomingRequest(`Было ли поступление от ${turn.question}`, action.operations);
+  const automation = operationReply || senderReply ? undefined : resolveAutomationRequest(turn.question, thread.automationDraft);
+  const conditions = automation?.confirmedRule;
+  const existingRule = conditions && state.automations.find((rule) => rule.recipient.toLowerCase() === conditions.recipient.toLowerCase()
+    && rule.purpose.toLowerCase() === conditions.purpose.toLowerCase());
+  const enabledRule = conditions && { ...conditions, id: existingRule?.id ?? turn.id, enabled: true };
+  const automationReply = automation && {
+    title: automation.title,
+    reply: existingRule ? 'Обновил условия автооплаты. Актуальные лимиты можно проверить в разделе «Автоматизации» слева.' : automation.reply,
+    suggestions: automation.suggestions,
+    automationPreview: automation.automationPreview,
+    automationId: enabledRule?.id,
+  };
+  const paymentReply = operationReply || senderReply || automation ? undefined : resolvePaymentRequest(turn.question, thread.pending, turn.id);
   const record = paymentReply?.draft && chatTransfer(paymentReply.draft, request.paymentId, request.sentAt);
-  const reply = operationReply ?? (paymentReply
+  const reply = operationReply ?? senderReply ?? automationReply ?? (paymentReply
     ? { reply: paymentReply.text, draft: record }
     : { showExampleRequests: true });
   const updatedThread: ChatThread = {
     ...thread,
     pending: paymentReply ? paymentReply.pending : thread.pending,
+    automationDraft: automation ? automation.automationDraft : thread.automationDraft,
     requests: thread.requests.slice(1),
     hasUnreadReply: state.activeThreadId !== thread.id,
     turns: thread.turns.map((item) => item.id === turn.id ? { ...item, ...reply } : item),
   };
   return {
     ...state,
-    taxBlockStatus: state.taxBlockStatus === 'inactive' && thread.id === riskChatId && riskReply?.completesRiskFlow
+    taxBlockStatus: state.taxBlockStatus === 'inactive' && hasRiskContext && riskReply?.completesRiskFlow
       ? 'active' : state.taxBlockStatus,
     threads: state.threads.map((item) => item.id === thread.id ? updatedThread : item),
     prepared: record ? [record, ...state.prepared] : state.prepared,
+    automations: enabledRule ? [enabledRule, ...state.automations.filter(({ id }) => id !== enabledRule.id)] : state.automations,
+    hasNewAutomation: !!enabledRule || state.hasNewAutomation,
   };
 }
 
 export function HomePage() {
-  const [chatState, dispatch] = useReducer(chatReducer, { threads: [], prepared: [], nextId: 1, taxBlockStatus: 'inactive' });
+  const [chatState, dispatch] = useReducer(chatReducer, { threads: [], prepared: [], nextId: 1, taxBlockStatus: 'inactive', automations: [] });
+  const [isTaxDrawerOpen, setTaxDrawerOpen] = useState(false);
   const [isTransferOpen, setTransferOpen] = useState(false);
   const [section, setSection] = useState<HomeSection>('home');
   const [drawer, setDrawer] = useState<TransferRecord>();
@@ -465,7 +519,7 @@ export function HomePage() {
   const drawerTrigger = useRef<HTMLElement>(null);
   const signTrigger = useRef<HTMLButtonElement>(null);
   const replyTimers = useRef(new Map<string, number>());
-  const { threads, activeThreadId, taxBlockStatus } = chatState;
+  const { threads, activeThreadId, taxBlockStatus, automations, hasNewAutomation } = chatState;
   const activeThread = threads.find(({ id }) => id === activeThreadId);
   const operations = useMemo(() => [
     ...transfers,
@@ -477,6 +531,8 @@ export function HomePage() {
   const latestOperations = useRef(operations);
   const isHome = !activeThreadId && !isTransferOpen && section === 'home';
   const pendingSignatures = operations.filter(({ status }) => status === 'sign');
+
+  const { pinnedRevenueRule } = chatState;
 
   useEffect(() => save(COMMENTS_KEY, comments), [comments]);
   useEffect(() => save(HISTORY_KEY, commentHistory), [commentHistory]);
@@ -508,10 +564,10 @@ export function HomePage() {
     window.scrollTo(0, 0);
   }
 
-  function openChat(threadId: string, initialReply?: Omit<PaymentChatTurn, 'id' | 'question'>) {
+  function openChat(threadId: string) {
     setTransferOpen(false);
     setSection('home');
-    dispatch({ type: 'open', threadId, initialReply });
+    dispatch({ type: 'open', threadId });
     window.scrollTo(0, 0);
   }
 
@@ -520,7 +576,7 @@ export function HomePage() {
     setSection(section);
     setOperationsInitialTab(operationsTab);
     setOperationsInitialFilters(filters);
-    dispatch({ type: 'close' });
+    dispatch({ type: section === 'automations' ? 'viewAutomations' : 'close' });
     window.scrollTo(0, 0);
   }
 
@@ -611,6 +667,7 @@ export function HomePage() {
       setDrawerOpen(false);
     }
     setConfirmation(undefined);
+    setChatOperationOpen(false);
     showSection('home');
     setNotice({ isPaid: true });
   }
@@ -618,7 +675,8 @@ export function HomePage() {
   return (
     <div className={`new-home new-home--${isTransferOpen ? 'transfer' : activeThreadId ? 'assistant' : section}`}>
       <Menu threads={threads} activeThreadId={activeThreadId} section={section} onSection={showSection}
-        onNewChat={() => openChat(crypto.randomUUID())} onResumeChat={openChat} />
+        onNewChat={() => openChat(crypto.randomUUID())} onResumeChat={openChat}
+        showAutomations={automations.length > 0} hasNewAutomation={!!hasNewAutomation} />
       <main className="new-home__main">
         {isTransferOpen ? (
           <TransferForm onBack={() => showSection(section)} backLabel={section === 'payments' ? 'Назад в платежи' : undefined}
@@ -633,9 +691,17 @@ export function HomePage() {
               setCollectionDrawerOpen(true);
             }}
             onShowPendingPayments={() => showSection('operations', 0, processingFilters)}
-            onShowIncoming={(filters) => showSection('operations', 0, filters)} />
+            onShowIncoming={(filters) => showSection('operations', 0, filters)}
+            signingPayments={pendingSignatures}
+            automations={automations} automationDraft={activeThread?.automationDraft}
+            onShowAutomations={() => showSection('automations')}
+            pinnedRevenueRule={pinnedRevenueRule}
+            onPinRevenueWidget={(rule) => dispatch({ type: 'pinRevenueWidget', threadId: activeThreadId, rule })} />
         ) : section === 'payments' ? (
           <PaymentsHub onPayByRequisites={openTransfer} />
+        ) : section === 'automations' ? (
+          <Automations rules={automations} onCreate={() => startChat(automationQuestion)}
+            onToggle={(id, enabled) => dispatch({ type: 'toggleAutomation', id, enabled })} />
         ) : section === 'operations' ? (
           <Suspense fallback={<p className="ts-400-s" role="status">Загружаем операции…</p>}>
             <AccountsOperations accounts={balance.accounts} payments={operations} initialTab={operationsInitialTab} initialFilters={operationsInitialFilters}
@@ -649,8 +715,9 @@ export function HomePage() {
           <>
             <Overview onSend={startChat} onPay={openTransfer} onOpenPayments={() => showSection('payments')} />
             <div className="new-home__widget-section">
-              <WidgetGrid />
-              <Button variant="secondary" size="s" isHugWidth className="new-home__add-widget" leftAccessory={<img src={addWidget} alt="" />}>
+              <WidgetGrid revenueRule={pinnedRevenueRule} />
+              <Button variant="secondary" size="s" isHugWidth className="new-home__add-widget" leftAccessory={<img src={addWidget} alt="" />}
+                onClick={() => startChat(newRevenueWidgetRequest)}>
                 Добавить виджет
               </Button>
             </div>
@@ -658,16 +725,32 @@ export function HomePage() {
         )}
       </main>
       {isHome && <Signals balance={balance} payments={pendingSignatures} onOpenSign={() => showSection('operations', 1)}
-        onOpenRisk={() => openChat(riskChatId, riskOverview(operations))}
-        onOpenTaxBlock={() => openChat(taxBlockChatId, taxBlockOverview())} />}
+        onOpenRisk={() => startChat(riskQuestion)}
+        onOpenTax={() => setTaxDrawerOpen(true)}
+        onOpenTaxBlock={() => startChat(taxBlockQuestion)} />}
       <IconButton className="new-home__chat" ariaLabel="Чат с банком" icon={<img src={chat} alt="" />} />
+      {isHome && <Drawer isOpen={isTaxDrawerOpen} onClose={() => setTaxDrawerOpen(false)}
+        header={<DrawerHeader title="Налоги УСН 6% за 2026" onClose={() => setTaxDrawerOpen(false)} />}>
+        <div className="new-home__details new-home__signal-list--drawer">
+          <p className="ts-500-l">14 785,37 ₽</p>
+          <DetailRow title="Уже заплатили" value="22 785,37 ₽" />
+          <DetailRow title="Осталось" value="722 785,37 ₽" />
+          <Button variant="secondary" size="xs" isHugWidth>Заплатить</Button>
+        </div>
+      </Drawer>}
       <PaymentDrawer payment={chatOperation} comment={chatOperation && comments[chatOperation.id]}
         account={balance.accounts.find(({ suffix }) => suffix === chatOperation?.sourceAccount)}
         isOpen={isChatOperationOpen} onClose={() => {
-          if (isChatCommentOpen) return;
+          if (isChatCommentOpen || confirmation) return;
           setChatOperationOpen(false);
           drawerTrigger.current?.focus({ preventScroll: true });
-        }} onCommentClick={() => setChatCommentOpen(true)} />
+        }} onCommentClick={() => setChatCommentOpen(true)} onSign={(payment) => {
+          signTrigger.current = document.activeElement instanceof HTMLButtonElement ? document.activeElement : null;
+          setConfirmation({
+            id: payment.id, date: new Date(), number: 0, amount: Math.abs(payment.sum), recipient: payment.recipient,
+            purpose: payment.description, inn: payment.inn, account: payment.account, bank: { bik: payment.bik, name: payment.bank },
+          });
+        }} />
       <CommentModal isOpen={isChatCommentOpen} initialValue={(chatOperation && comments[chatOperation.id]) ?? ''}
         history={commentHistory} onRemoveFromHistory={removeCommentHistoryItem} onClose={() => setChatCommentOpen(false)}
         onSave={(value) => {
@@ -690,7 +773,7 @@ export function HomePage() {
           ? { kind: 'single', amount: collectionOrder.amount, recipient: collectionOrder.issuer }
           : { ...confirmation, kind: 'single' }} onClose={() => {
         setConfirmation(undefined);
-        if (isDrawerOpen || isCollectionDrawerOpen) signTrigger.current?.focus({ preventScroll: true });
+        if (isDrawerOpen || isCollectionDrawerOpen || isChatOperationOpen) signTrigger.current?.focus({ preventScroll: true });
       }} onConfirm={confirmTransfer} />}
       {notice && (notice.isPaid ? visiblePaidNotice === notice : isHome) && <TransferNotice isPaid={notice.isPaid}
         onClose={() => setNotice(undefined)}

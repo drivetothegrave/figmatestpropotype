@@ -1,9 +1,9 @@
 import { formatRub, paymentsWord } from '../../data';
 import type { Payment } from '../../data';
 
-export const riskChatId = 'operations-risk';
 export const riskChatTitle = 'Риск по операциям';
 export const riskSignal = 'Риск по операциям повысился';
+export const riskQuestion = 'Почему риск по операциям повысился?';
 export const riskPaymentIds = ['risk-payment-print', 'risk-payment-logistics'] as const;
 const weeklyLimit = 300_000;
 const limitQuestion = 'Сколько осталось до лимита?';
@@ -18,7 +18,7 @@ function riskActivity(payments: Payment[]) {
   return { related, total, remaining };
 }
 
-export function riskOverview(payments: Payment[]) {
+function riskOverview(payments: Payment[]) {
   const { related, total, remaining } = riskActivity(payments);
   return {
     title: riskChatTitle,
@@ -36,7 +36,7 @@ function riskPayments(payments: Payment[]) {
 
 export function resolveRiskRequest(question: string, payments: Payment[], hasRiskContext: boolean) {
   const text = question.toLowerCase().replace(/ё/g, 'е').replace(/[.!?]+$/, '').trim();
-  if (/^(?:(?:почему|из-за чего) (?:вырос|повысился) риск|риск по операциям|какой (?:у меня )?риск(?: по операциям)?)$/.test(text)) {
+  if (/^(?:(?:почему|из-за чего) (?:(?:вырос|повысился) риск(?: по операциям)?|риск(?: по операциям)? (?:вырос|повысился))|риск по операциям|какой (?:у меня )?риск(?: по операциям)?)$/.test(text)) {
     return riskOverview(payments);
   }
   if (!hasRiskContext) return;

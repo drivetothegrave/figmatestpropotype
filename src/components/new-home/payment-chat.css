@@ -54,6 +54,7 @@
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
+  overflow-anchor: none;
 }
 
 .payment-chat::before {
@@ -119,6 +120,10 @@
 
 .payment-chat__examples {
   justify-items: start;
+}
+
+.payment-chat__widget-preview.widget {
+  width: min(100%, 332px);
 }
 
 .payment-chat__suggestions {

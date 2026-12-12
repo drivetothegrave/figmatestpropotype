@@ -13,6 +13,9 @@ function companyWords(name: string) {
 }
 
 export function resolveIncomingRequest(question: string, payments: Payment[]) {
+  if (/^(?:найди(?:те)?|найти|покажи(?:те)?|проверить|проверь(?:те)?)\s+(?:операцию|плат[её]ж)\s+(?:(?:от|по)\s+)?(?:ооо\s+)?[«"]?ромашк[а-яё]*[»"]?[.!?]*$/i.test(question.trim())) {
+    question = 'Было ли поступление от ООО Ромашка?';
+  }
   if (!incomingIntent.test(question)) return;
 
   const text = question.replace(/\s+/g, ' ').trim().replace(/[.!?]+$/, '');
